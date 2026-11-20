@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.StudentMapper">
+<!--    结果映射  -->
+<!--    别名-->
+    <resultMap id="StudentMap" type="Student" autoMapping="true">
+        <id     property="id"         column="student_id"/>
+        <result property="sno"        column="student_sno"/>
+        <result property="name"       column="student_name"/>
+        <result property="age"        column="student_age"/>
+        <result property="major"      column="student_major"/>
+        <result property="telephone"  column="student_telephone"/>
+        <result property="enrollDate" column="enroll_date"/>
+    </resultMap>
+
+    <insert id="save" useGeneratedKeys="true" keyProperty="id">
+        insert into student (student_sno, student_name, student_age, student_major,
+                             enroll_date, student_telephone)
+        values (#{sno}, #{name}, #{age}, #{major}, #{enrollDate}, #{telephone})
+    </insert>
+
+    <update id="update">
+        update student
+        set student_sno         = #{sno},
+            student_name        = #{name},
+            student_age         = #{age},
+            student_major       = #{major},
+            student_telephone   = #{telephone},
+            enroll_date = #{enrollDate}
+        where student_id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from student where student_id = #{id}
+    </delete>
+
+    <select id="findById" resultMap="StudentMap">
+        select student_id, student_sno, student_name, student_age, student_major,
+               student_telephone, enroll_date, create_time, update_time
+        from student
+        where student_id = #{id}
+    </select>
+
+    <select id="findAll" resultMap="StudentMap">
+        select student_id, student_sno, student_name, student_age, student_major,
+               student_telephone, enroll_date, create_time, update_time
+        from student
+        order by student_id
+    </select>
+</mapper>

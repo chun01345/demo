@@ -1,0 +1,21 @@
+package com.example.demo.annotation.validation;
+
+import com.example.demo.annotation.Phone;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+import java.util.regex.Pattern;
+
+public class PhoneValidator implements ConstraintValidator<Phone, String> {
+
+    /** 11 位数字，以 13/14/15/17/18/19 开头 */
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^1[345789]\\d{9}$");
+
+    @Override
+    public boolean isValid(String value, ConstraintValidatorContext context) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        return PHONE_PATTERN.matcher(value).matches();
+    }
+}
