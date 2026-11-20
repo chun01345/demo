@@ -5,8 +5,8 @@ create table student_course (
   course_id   bigint       not null comment '课程ID',
   score       decimal(10,2) default null comment '分数',
 # 关联学生表和课程表
-    foreign key (student_id) references student (student_id),
-    foreign key (course_id) references course (course_id),
+  CONSTRAINT student_course_ibfk_1 FOREIGN KEY (student_id) REFERENCES student (student_id),
+  CONSTRAINT student_course_ibfk_2 FOREIGN KEY (course_id)  REFERENCES course (course_id),
   primary key (id)
 )comment='学生课程表中间表';
 

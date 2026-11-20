@@ -1,23 +1,36 @@
 spring:
   application:
     name: demo
+#    命名空间
   datasource:
+    #    数据库连接
     url: jdbc:mysql://127.0.0.1:3306/demo_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     password: 1234
     driver-class-name: com.mysql.cj.jdbc.Driver
+#    jackson时区
   jackson:
     time-zone: Asia/Shanghai
 
+#  服务器端口
 server:
   port: 8080
+#  端口号
 
+#  mybatis配置
 mybatis:
   mapper-locations: classpath:mapper/*.xml
+#  mapper文件位置
+#  实体类包路径
   type-aliases-package: com.example.demo.entity
+
+#  配置驼峰命名转换
   configuration:
     map-underscore-to-camel-case: true
 
+
+#  日志配置
+#  日志级别
 logging:
   level:
     com.example.demo.mapper: debug

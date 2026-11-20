@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.annotation.Phone;
 import com.example.demo.common.Result;
 import com.example.demo.entity.Student;
 import com.example.demo.exception.BusinessException;
@@ -8,12 +9,14 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Validated
 @RestController
-@RequestMapping("/students")          // 原来是 /books
+@RequestMapping("/students")
 public class StudentController {
 
     @Autowired
@@ -61,8 +64,25 @@ public class StudentController {
     }
 
 
+    @GetMapping("/check-phone")
+    public Result checkPhone(@Phone @RequestParam("phone") String phone) {
+        return new Result(Code.QUERY_OK, "手机号格式正确", phone);
+    }
+
     @ExceptionHandler(DataAccessException.class)
     public Result handleDataAccess(DataAccessException ex) {
         return Result.fail(Code.SYSTEM_ERR, "数据库操作失败");
     }
+
+    @GetMapping("/page")
+    public Result findPage(@RequestParam int pageNum, @RequestParam int pageSize) {
+        return new Result(Code.QUERY_OK, "查询成功", studentService.findByPage(pageNum, pageSize));
+    }
+
+    @GetMapping("/{id}/courses")
+    public Result courses(@PathVariable int id) {
+        return new Result(Code.QUERY_OK, "查询成功", studentService.findCourses(id));
+    }
+
+
 }

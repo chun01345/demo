@@ -5,9 +5,6 @@ create table course (
   course_teacher     varchar(20)  not null comment '教师',
   course_time        int          not null comment '时间',
   course_description varchar(100) default null comment '描述',
-  course_create_time datetime not null default current_timestamp comment '创建时间',
-  course_update_time datetime not null default current_timestamp
-      on update current_timestamp comment '更新时间',
   primary key (course_id)
 )comment='课程表';
 
