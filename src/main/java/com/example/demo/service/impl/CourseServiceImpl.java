@@ -21,7 +21,7 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.save(course) > 0;
     }
     @Override
-    public boolean delete(int id) {
+    public boolean delete(Long id) {
         return courseMapper.deleteById(id) > 0;
     }
     @Override
@@ -29,7 +29,7 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.update(course) > 0;
     }
     @Override
-    public Course getById(int id) {
+    public Course getById(Long id) {
         return courseMapper.findById(id);
     }
     @Override

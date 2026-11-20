@@ -7,11 +7,11 @@ import java.util.List;
 public interface CourseService {
     boolean save(Course course);
 
-    boolean delete(int id);
+    boolean delete(Long id);
 
     boolean update(Course course);
 
-    Course getById(int id);
+    Course getById(Long id);
 
     List<Course> listAll();
 

@@ -21,7 +21,7 @@ public class CourseController {
     }
 
     @GetMapping("/{id}")
-    public Result getById(@PathVariable int id) {
+    public Result getById(@PathVariable Long id) {
         Course course = courseService.getById(id);
         if (course == null) {
             throw new BusinessException(Code.QUERY_ERR, "课程不存在");
@@ -45,7 +45,7 @@ public class CourseController {
     }
 
     @DeleteMapping("/{id}")
-    public Result delete(@PathVariable int id) {
+    public Result delete(@PathVariable Long id) {
         boolean res;
         try {
             res = courseService.delete(id);

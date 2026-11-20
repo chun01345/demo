@@ -16,6 +16,8 @@
         <result property="updateTime" column="update_time"/>
     </resultMap>
 
+
+
     <insert id="save" useGeneratedKeys="true" keyProperty="id">
         insert into student (student_sno, student_name, student_age, student_major,
                              enroll_date, student_telephone)
@@ -37,16 +39,19 @@
         delete from student where student_id = #{id}
     </delete>
 
+    <sql id="Base_StudentColumns">
+        student_id,student_sno, student_name, student_age, student_major,
+        student_telephone, enroll_date, create_time, update_time
+    </sql>
+
     <select id="findById" resultMap="StudentMap">
-        select student_id, student_sno, student_name, student_age, student_major,
-               student_telephone, enroll_date, create_time, update_time
+        select <include refid="Base_StudentColumns"/>
         from student
         where student_id = #{id}
     </select>
 
     <select id="findAll" resultMap="StudentMap">
-        select student_id, student_sno, student_name, student_age, student_major,
-               student_telephone, enroll_date, create_time, update_time
+        select <include refid="Base_StudentColumns"/>
         from student
         order by student_id
     </select>
@@ -77,8 +82,7 @@
     </select>
 
     <select id="findByPage" resultMap="StudentMap">
-        select student_id, student_sno, student_name, student_age, student_major,
-               student_telephone, enroll_date, create_time, update_time
+        select <include refid="Base_StudentColumns"/>
         from student
         order by student_id
         limit #{size} offset #{start}

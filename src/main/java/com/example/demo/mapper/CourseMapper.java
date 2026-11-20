@@ -10,11 +10,11 @@ import java.util.List;
 public interface CourseMapper {
     int update(Course course);
 
-    int deleteById(int id);
+    int deleteById(Long id);
 
     int save(Course course);
 
-    Course findById(int id);
+    Course findById(Long id);
 
     List<Course> findAll();
 

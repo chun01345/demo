@@ -1,7 +1,7 @@
 package com.example.demo.entity;
 
 public class Course {
-    private int id;
+    private Long id;
     private String name;
     private String teacher;
     private int time;
@@ -49,11 +49,11 @@ public class Course {
         this.name = name;
     }
 
-    public int getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
