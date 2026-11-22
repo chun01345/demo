@@ -1,5 +1,8 @@
 package com.example.demo.entity;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.math.BigDecimal;
 
 public class StudentCourseVo {

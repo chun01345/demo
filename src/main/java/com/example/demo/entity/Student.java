@@ -3,21 +3,32 @@ package com.example.demo.entity;
 import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 
+@Schema(description = "学生实体类")
 public class Student {
-
     private Long id;
+    @Schema(description = "学号", example = "2024001")
     private String sno;
+    @Schema(description = "姓名", example = "张三")
     private String name;
+    @Schema(description = "年龄", example = "18")
     private Integer age;
+    @Schema(description = "专业", example = "计算机科学")
     private String major;
-
+    @Schema(description = "入学日期", example = "2024-09-01")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate enrollDate;
+
+    @Schema(description = "手机号", example = "13800138000")
+    @Phone
+    private String telephone;
+
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
@@ -27,8 +38,6 @@ public class Student {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
 
-    @Phone
-    private String telephone;
 
     public Student() {
     }
