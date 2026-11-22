@@ -38,7 +38,7 @@ class StudentServiceTest {
     void testGetById() {
         Student student = studentService.getById(1);
         assertNotNull(student, "id=1 应该存在");
-        assertEquals("2024001", student.getSno());
+        assertEquals("2024001", student.getStudentSno());
     }
 
     @Test
@@ -48,46 +48,46 @@ class StudentServiceTest {
 
         // 1. 新增
         Student s = new Student();
-        s.setSno("TEST999");
-        s.setName("测试同学");
-        s.setAge(20);
-        s.setMajor("测试专业");
-        s.setEnrollDate(LocalDate.of(2024, 9, 1));
+        s.setStudentSno("TEST999");
+        s.setStudentName("测试同学");
+        s.setStudentAge(20);
+        s.setStudentMajor("测试专业");
+        s.setStudentEnrollDate(LocalDate.of(2024, 9, 1));
 
         assertTrue(studentService.save(s), "新增应返回 true");
         assertEquals(before + 1, studentService.listAll().size(), "列表应多一条");
 
         // save 不返回主键，从列表里按学号找回来
         Student created = studentService.listAll().stream()
-                .filter(it -> "TEST999".equals(it.getSno()))
+                .filter(it -> "TEST999".equals(it.getStudentSno()))
                 .findFirst()
                 .orElse(null);
         assertNotNull(created, "新增后应能查到");
-        assertNotNull(created.getId(), "数据库应已生成主键");
+        assertNotNull(created.getStudentId(), "数据库应已生成主键");
 
         // 2. 修改
-        created.setName("改过的名字");
-        created.setAge(21);
+        created.setStudentName("改过的名字");
+        created.setStudentAge(21);
         assertTrue(studentService.update(created), "更新应返回 true");
 
-        Student updated = studentService.getById(created.getId().intValue());
-        assertEquals("改过的名字", updated.getName());
-        assertEquals(21, updated.getAge());
+        Student updated = studentService.getById(created.getStudentId().intValue());
+        assertEquals("改过的名字", updated.getStudentName());
+        assertEquals(21, updated.getStudentAge());
 
         // 3. 删除
-        assertTrue(studentService.delete(created.getId().intValue()), "删除应返回 true");
-        assertNull(studentService.getById(created.getId().intValue()), "删除后应查不到");
+        assertTrue(studentService.delete(created.getStudentId().intValue()), "删除应返回 true");
+        assertNull(studentService.getById(created.getStudentId().intValue()), "删除后应查不到");
     }
 
     @Test
     @DisplayName("更新不存在的 ID：返回 false")
     void testUpdateNonExistent() {
         Student ghost = new Student();
-        ghost.setId(999999L);
-        ghost.setSno("GHOST999");
-        ghost.setName("ghost");
-        ghost.setAge(1);
-        ghost.setMajor("x");
+        ghost.setStudentId(999999L);
+        ghost.setStudentSno("GHOST999");
+        ghost.setStudentName("ghost");
+        ghost.setStudentAge(1);
+        ghost.setStudentMajor("x");
         assertFalse(studentService.update(ghost));
     }
 

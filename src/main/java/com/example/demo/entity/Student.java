@@ -3,7 +3,7 @@ package com.example.demo.entity;
 import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.swagger.v3.oas.annotations.Parameter;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
@@ -12,22 +12,22 @@ import java.time.LocalDateTime;
 
 @Schema(description = "学生实体类")
 public class Student {
-    private Long id;
+    private Long studentId;
     @Schema(description = "学号", example = "2024001")
-    private String sno;
+    private String studentSno;
     @Schema(description = "姓名", example = "张三")
-    private String name;
+    private String studentName;
     @Schema(description = "年龄", example = "18")
-    private Integer age;
+    private Integer studentAge;
     @Schema(description = "专业", example = "计算机科学")
-    private String major;
+    private String studentMajor;
     @Schema(description = "入学日期", example = "2024-09-01")
     @JsonFormat(pattern = "yyyy-MM-dd")
-    private LocalDate enrollDate;
+    private LocalDate studentEnrollDate;
 
     @Schema(description = "手机号", example = "13800138000")
     @Phone
-    private String telephone;
+    private String studentTelephone;
 
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -42,65 +42,54 @@ public class Student {
     public Student() {
     }
 
-    public Student(Long id, String sno, String name, Integer age, String major, String telephone,
-                   LocalDate enrollDate, LocalDateTime createTime, LocalDateTime updateTime) {
-        this.id = id;
-        this.sno = sno;
-        this.name = name;
-        this.age = age;
-        this.major = major;
-        this.telephone = telephone;
-        this.enrollDate = enrollDate;
-        this.createTime = createTime;
-        this.updateTime = updateTime;
+
+
+    public Long getStudentId() {
+        return studentId;
     }
 
-    public Long getId() {
-        return id;
+    public void setStudentId(Long studentId) {
+        this.studentId = studentId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public String getStudentSno() {
+        return studentSno;
     }
 
-    public String getSno() {
-        return sno;
+    public void setStudentSno(String studentSno) {
+        this.studentSno = studentSno;
     }
 
-    public void setSno(String sno) {
-        this.sno = sno;
+    public String getStudentName() {
+        return studentName;
     }
 
-    public String getName() {
-        return name;
+    public void setStudentName(String studentName) {
+        this.studentName = studentName;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public Integer getStudentAge() {
+        return studentAge;
     }
 
-    public Integer getAge() {
-        return age;
+    public void setStudentAge(Integer studentAge) {
+        this.studentAge = studentAge;
     }
 
-    public void setAge(Integer age) {
-        this.age = age;
+    public String getStudentMajor() {
+        return studentMajor;
     }
 
-    public String getMajor() {
-        return major;
+    public void setStudentMajor(String studentMajor) {
+        this.studentMajor = studentMajor;
     }
 
-    public void setMajor(String major) {
-        this.major = major;
+    public LocalDate getStudentEnrollDate() {
+        return studentEnrollDate;
     }
 
-    public LocalDate getEnrollDate() {
-        return enrollDate;
-    }
-
-    public void setEnrollDate(LocalDate enrollDate) {
-        this.enrollDate = enrollDate;
+    public void setStudentEnrollDate(LocalDate studentEnrollDate) {
+        this.studentEnrollDate = studentEnrollDate;
     }
 
     public LocalDateTime getCreateTime() {
@@ -119,11 +108,11 @@ public class Student {
         this.updateTime = updateTime;
     }
 
-    public String getTelephone() {
-        return telephone;
+    public String getStudentTelephone() {
+        return studentTelephone;
     }
 
-    public void setTelephone(String telephone) {
-        this.telephone = telephone;
+    public void setStudentTelephone(String studentTelephone) {
+        this.studentTelephone = studentTelephone;
     }
 }

@@ -4,34 +4,34 @@
 <mapper namespace="com.example.demo.mapper.CourseMapper">
 
     <resultMap id="CourseMap" type="Course" autoMapping="true">
-        <id property="id" column="course_id"/>
-        <result property="name" column="course_name"/>
-        <result property="teacher" column="course_teacher"/>
-        <result property="description" column="course_description"/>
-        <result property="time" column="course_time"/>
+        <id property="courseId" column="course_id"/>
+        <result property="courseName" column="course_name"/>
+        <result property="courseTeacher" column="course_teacher"/>
+        <result property="courseDescription" column="course_description"/>
+        <result property="courseTime" column="course_time"/>
     </resultMap>
 
-    <insert id="save" useGeneratedKeys="true" keyProperty="id">
+    <insert id="save" useGeneratedKeys="true" keyProperty="courseId">
         insert into course (course_name, course_teacher, course_description, course_time)
-        values (#{name}, #{teacher}, #{description}, #{time})
+        values (#{courseName}, #{courseTeacher}, #{courseDescription}, #{courseTime})
     </insert>
 
 
     <update id="update" >
         update course set
-              course_name = #{name},
-              course_teacher = #{teacher},
-              course_description = #{description},
-              course_time = #{time} where course.course_id = #{id}
+              course_name = #{courseName},
+              course_teacher = #{courseTeacher},
+              course_description = #{courseDescription},
+              course_time = #{courseTime} where course_id = #{courseId}
     </update>
 
 
     <delete id="deleteById" parameterType="int">
-        delete from course where course_id = #{id}
+        delete from course where course_id = #{courseId}
     </delete>
 
     <select id="findById" resultMap="CourseMap">
-        select * from course where course_id = #{id}
+        select * from course where course_id = #{courseId}
     </select>
 
     <select id="findAll" resultMap="CourseMap">

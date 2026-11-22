@@ -1,5 +1,7 @@
 package com.example.demo.common;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.List;
 
 /**
@@ -12,22 +14,27 @@ public class PageResult<T> {
     /**
      * 总记录数
      */
+    @Schema(description = "总记录数")
     private long total;
     /**
      * 当前页码，从 1 开始
      */
+    @Schema(description = "当前页码，从 1 开始")
     private int page;
     /**
      * 每页条数
      */
+    @Schema(description = "每页条数")
     private int size;
     /**
      * 总页数
      */
+    @Schema(description = "总页数")
     private int totalPages;
     /**
      * 当前页数据
      */
+    @Schema(description = "当前页数据")
     private List<T> list;
 
     public PageResult(long total, int page, int size, List<T> list) {

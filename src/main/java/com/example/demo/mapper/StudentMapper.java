@@ -13,15 +13,15 @@ public interface StudentMapper {
 
         int update(Student student);
 
-        int deleteById(int id);
+        int deleteById(int studentId);
 
         int save(Student student);
 
-        Student findById(int id);
+        Student findById(int studentId);
 
         List<Student> findAll();
 
-        List<StudentCourseVo> findStudentCourses(int id);
+        List<StudentCourseVo> findStudentCourses(int studentId);
 
         long count();
 
