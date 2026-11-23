@@ -12,6 +12,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new JwtInterceptor())
                 .addPathPatterns("/**")
-                .excludePathPatterns("/students/login", "/login", "/register", "/register/**");// 登录注册接口不拦截
+                .excludePathPatterns(
+                        "/students/login",
+                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");
     }
 }

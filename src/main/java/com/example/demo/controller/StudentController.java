@@ -5,6 +5,7 @@ import com.example.demo.common.PageResult;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.Student;
+import com.example.demo.object.DTO.LoginDTO;
 import com.example.demo.object.DTO.StudentSaveDTO;
 import com.example.demo.object.DTO.StudentUpdateDTO;
 import com.example.demo.object.VO.StudentCourseVO;
@@ -14,10 +15,7 @@ import com.example.demo.service.StudentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Payload;
 import jakarta.validation.Valid;
-import org.apache.catalina.User;
-import org.apache.el.parser.Token;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -36,7 +34,7 @@ public class StudentController {
     @Autowired
     private StudentService studentService;
 
-    @Operation(summary = "保存学生")
+    @Operation(summary = "注册学生")
     @PostMapping
     public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
         studentService.register(converter.toEntity(dto));
@@ -94,11 +92,12 @@ public class StudentController {
         return new Result<>(Code.QUERY_OK, "查询成功", studentService.findCourses(id));
     }
 
-    @GetMapping("/login")
-    public Map<String, Object> login(String studentName, String password) {
+    @Operation(summary = "学生登录")
+    @PostMapping("/login")
+    public Map<String, Object> login(@Valid @RequestBody LoginDTO dto) {
         Map<String, Object> map = new HashMap<>();
         try {
-            Student student = studentService.login(studentName, password);
+            Student student = studentService.login(dto.getStudentName(), dto.getPassword());
 
             Map<String, String> payload = new HashMap<>();
             payload.put("studentId", String.valueOf(student.getStudentId()));
