@@ -35,7 +35,7 @@ public class StudentController {
     private StudentService studentService;
 
     @Operation(summary = "注册学生")
-    @PostMapping
+    @PostMapping("/register")
     public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
         studentService.register(converter.toEntity(dto));
         return new Result<>(Code.SAVE_OK, "保存成功");
@@ -94,21 +94,19 @@ public class StudentController {
 
     @Operation(summary = "学生登录")
     @PostMapping("/login")
-    public Map<String, Object> login(@Valid @RequestBody LoginDTO dto) {
-        Map<String, Object> map = new HashMap<>();
-        try {
-            Student student = studentService.login(dto.getStudentName(), dto.getPassword());
+    public Result<Map<String, String>> login(@Valid @RequestBody LoginDTO dto) {
 
-            Map<String, String> payload = new HashMap<>();
-            payload.put("studentId", String.valueOf(student.getStudentId()));
-            payload.put("studentName", student.getStudentName());
-            map.put("state", true);
-            map.put("msg", "认证成功");
-            map.put("token", JwtUtils.getToken(payload));
-        } catch (Exception e) {
-            map.put("state", false);
-            map.put("msg", e.getMessage());
-        }
-        return map;
+        Student student = studentService.login(dto.getStudentName(), dto.getPassword());
+
+        Map<String, String> payload = new HashMap<>();
+        payload.put("studentId", String.valueOf(student.getStudentId()));
+        payload.put("studentName", student.getStudentName());
+
+        Map<String, String> data = new HashMap<>();
+        data.put("token", JwtUtils.getToken(payload));
+        data.put("studentId", payload.get("studentId"));
+        data.put("studentName", payload.get("studentName"));
+
+        return new Result<>(Code.LOGIN_OK, "登录成功", data);
     }
 }

@@ -71,10 +71,16 @@ public class ResultControllerAdvice {
     }
 
     //json写错
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> httpMessageNotReadable(HttpMessageNotReadableException ex) {
         log.error("请求参数错误", ex);
         return Result.fail(400, "请求参数错误");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> typeMismatch(MethodArgumentTypeMismatchException ex) {
+        return Result.fail(400, "参数 " + ex.getName() + " 格式不正确");
     }
 }

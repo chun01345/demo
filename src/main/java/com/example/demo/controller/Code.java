@@ -20,5 +20,6 @@ public class Code {
 
     public static final int UNKNOW_ERR = 99999;
 
+    public static final int LOGIN_OK = 40001;
 
 }
