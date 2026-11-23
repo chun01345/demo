@@ -11,9 +11,6 @@ import java.util.List;
 public interface StudentService {
 
 
-    //返回值改为boolen
-    boolean save(Student student);
-
     boolean delete(int studentId);
 
     boolean update(Student student);
@@ -25,6 +22,10 @@ public interface StudentService {
     PageResult<Student> findByPage(int pageNum, int pageSize);
 
     List<StudentCourseVO> findCourses(int studentId);
+
+    Student login(String studentName, String password);
+
+    boolean register(Student student);
 
 }
 //服务类接口

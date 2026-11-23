@@ -15,8 +15,6 @@ public interface StudentMapper {
 
         int deleteById(int studentId);
 
-        int save(Student student);
-
         Student findById(int studentId);
 
         List<Student> findAll();
@@ -26,4 +24,8 @@ public interface StudentMapper {
         long count();
 
         List<Student> findByPage(@Param("start") int start, @Param("size") int size);
+
+        Student findByName(@Param("studentName") String studentName);
+
+        int register(Student student);
 }

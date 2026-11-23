@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.annotation.Phone;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Result;
+import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.Student;
 import com.example.demo.object.DTO.StudentSaveDTO;
 import com.example.demo.object.DTO.StudentUpdateDTO;
@@ -13,12 +14,17 @@ import com.example.demo.service.StudentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Payload;
 import jakarta.validation.Valid;
+import org.apache.catalina.User;
+import org.apache.el.parser.Token;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 
 @Tag(name = "学生管理", description = "学生管理相关接口")
@@ -33,7 +39,7 @@ public class StudentController {
     @Operation(summary = "保存学生")
     @PostMapping
     public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
-        studentService.save(converter.toEntity(dto));
+        studentService.register(converter.toEntity(dto));
         return new Result<>(Code.SAVE_OK, "保存成功");
     }
 
@@ -86,5 +92,24 @@ public class StudentController {
     @GetMapping("/{id}/courses")
     public Result<List<StudentCourseVO>> courses(@PathVariable int id) {
         return new Result<>(Code.QUERY_OK, "查询成功", studentService.findCourses(id));
+    }
+
+    @GetMapping("/login")
+    public Map<String, Object> login(String studentName, String password) {
+        Map<String, Object> map = new HashMap<>();
+        try {
+            Student student = studentService.login(studentName, password);
+
+            Map<String, String> payload = new HashMap<>();
+            payload.put("studentId", String.valueOf(student.getStudentId()));
+            payload.put("studentName", student.getStudentName());
+            map.put("state", true);
+            map.put("msg", "认证成功");
+            map.put("token", JwtUtils.getToken(payload));
+        } catch (Exception e) {
+            map.put("state", false);
+            map.put("msg", e.getMessage());
+        }
+        return map;
     }
 }

@@ -23,24 +23,28 @@ public final class converter {
 
     public static Student toEntity(StudentSaveDTO dto) {
         Student s = new Student();
-        copy(dto, s);
+        s.setStudentSno(dto.getStudentSno());
+        s.setStudentName(dto.getStudentName());
+        s.setStudentPassword(dto.getPassword());
+        s.setStudentAge(dto.getStudentAge());
+        s.setStudentMajor(dto.getStudentMajor());
+        s.setStudentEnrollDate(dto.getStudentEnrollDate());
+        s.setStudentTelephone(dto.getStudentTelephone());
         return s;
     }
 
     public static Student toEntity(StudentUpdateDTO dto) {
         Student s = new Student();
         s.setStudentId(dto.getStudentId());
-        copy(dto, s);
-        return s;
-    }
-
-    private static void copy(StudentSaveDTO dto, Student s) {
         s.setStudentSno(dto.getStudentSno());
         s.setStudentName(dto.getStudentName());
+        // 修改时密码可以为空：为空表示不改密码，Service 会跳过
+        s.setStudentPassword(dto.getPassword());
         s.setStudentAge(dto.getStudentAge());
         s.setStudentMajor(dto.getStudentMajor());
         s.setStudentEnrollDate(dto.getStudentEnrollDate());
         s.setStudentTelephone(dto.getStudentTelephone());
+        return s;
     }
 
     public static StudentVO toVO(Student s) {
@@ -66,6 +70,7 @@ public final class converter {
         }
         return list.stream().map(converter::toVO).collect(Collectors.toList());
     }
+
 
     // ==================== 课程 ====================
 
