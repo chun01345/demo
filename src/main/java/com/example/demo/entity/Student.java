@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 
 @Schema(description = "学生实体类")
 public class Student {
+    @Schema(description = "学生ID", example = "1")
     private Long studentId;
     @Schema(description = "学号", example = "2024001")
     private String studentSno;
@@ -17,6 +18,7 @@ public class Student {
     private Integer studentAge;
     @Schema(description = "专业", example = "计算机科学")
     private String studentMajor;
+    
     @Schema(description = "入学日期", example = "2024-09-01")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate studentEnrollDate;
@@ -24,9 +26,11 @@ public class Student {
     @Schema(description = "手机号", example = "13800138000")
     private String studentTelephone;
 
+    @Schema(description = "创建时间", example = "2026-11-23 10:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 
+    @Schema(description = "更新时间", example = "2026-11-23 10:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
 
