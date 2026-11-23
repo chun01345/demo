@@ -1,11 +1,7 @@
 package com.example.demo.entity;
 
-import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -26,15 +22,11 @@ public class Student {
     private LocalDate studentEnrollDate;
 
     @Schema(description = "手机号", example = "13800138000")
-    @Phone
     private String studentTelephone;
 
-
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
 

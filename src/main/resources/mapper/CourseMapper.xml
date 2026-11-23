@@ -26,7 +26,7 @@
     </update>
 
 
-    <delete id="deleteById" parameterType="int">
+    <delete id="deleteById" >
         delete from course where course_id = #{courseId}
     </delete>
 

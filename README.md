@@ -1,6 +1,6 @@
 # 学生选课管理（Spring Boot + MyBatis）
 
-一个基于 Spring Boot + MyBatis + MySQL 的学生 / 课程管理示例，覆盖分层开发、自定义校验注解、统一响应、全局异常、CORS、resultMap 多表映射与分页查询。
+一个基于 Spring Boot + MyBatis + MySQL 的学生 / 课程管理示例，覆盖分层开发、DTO/VO 解耦、自定义校验注解、统一响应、全局异常、CORS、resultMap 多表映射与分页查询。
 
 ## 技术栈
 
@@ -10,9 +10,12 @@
 | Spring Boot | 4.0.9 |
 | MyBatis Starter | 4.0.1 |
 | MySQL | 5.7 |
+| API 文档 | springdoc-openapi 3.2.1 |
 | 构建 | Maven |
 
-依赖只保留必要项：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`spring-boot-starter-test`。
+依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`springdoc-openapi-starter-webmvc-ui`、`spring-boot-starter-test`。
+
+> 题目要求 Knife4j，但 Knife4j 4.x 目前不兼容 Spring Boot 4，因此改用同类的 springdoc-openapi 生成 OpenAPI 3 文档。
 
 ## 目录结构
 
@@ -21,27 +24,34 @@ src/main/java/com/example/demo/
 ├── DemoApplication.java              启动类（@MapperScan("com.example.demo.mapper")）
 ├── annotation/
 │   ├── Phone.java                    自定义手机号校验注解（FIELD + PARAMETER）
-│   └── validation/PhoneValidator.java 校验器：11 位，13/14/15/17/18/19 开头
+│   └── validation/PhoneValidator.java 校验器：11 位数字，13/14/15/17/18/19 开头
 ├── common/
 │   ├── Result.java                   统一响应体 {code, message, data}
 │   ├── PageResult.java               分页结构 {total, page, size, totalPages, list}
-│   └── ResultControllerAdvice.java   全局异常处理
+│   └── ResultControllerAdvice.java   全局异常处理（异常 → HTTP 状态码 + 统一响应）
 ├── controller/
 │   ├── Code.java                     响应码常量
-│   ├── StudentController.java        学生接口
+│   ├── StudentController.java        学生接口（DTO 入参、VO 出参）
 │   └── CourseController.java         课程接口
 ├── entity/
-│   ├── Student.java                  学生实体
-│   ├── Course.java                   课程实体
-│   └── StudentCourseVo.java          学生-课程-分数 查询结果
+│   ├── Student.java                  学生实体（与 student 表对应）
+│   └── Course.java                   课程实体（与 course 表对应）
+├── object/
+│   ├── DTO/
+│   │   ├── StudentSaveDTO.java       新增学生入参（含校验注解）
+│   │   └── StudentUpdateDTO.java     修改学生入参（继承 SaveDTO，多一个必填 id）
+│   ├── VO/
+│   │   ├── StudentVO.java            学生出参
+│   │   └── StudentCourseVO.java      学生-课程-分数 查询结果
+│   └── converter/converter.java      DTO/VO 与 Entity 的转换
 ├── exception/                        业务异常 / 系统异常
-├── mapper/                           StudentMapper、CourseMapper
-├── service/                          接口 + impl 实现
+├── mapper/                           StudentMapper、CourseMapper（接口）
+├── service/                          接口 + impl 实现（业务校验在 Service 层）
 └── CORS/Cors.java                    全局跨域配置
 
 src/main/resources/
 ├── application.yml                   数据源 + MyBatis 配置
-├── mapper/StudentMapper.xml          学生 SQL（含 resultMap、分页、三表联查）
+├── mapper/StudentMapper.xml          学生 SQL（resultMap、分页、三表联查）
 ├── mapper/CourseMapper.xml           课程 SQL
 └── sql/                              建表与初始化脚本
 ```
@@ -52,9 +62,15 @@ src/main/resources/
 
 | 表 | 说明 |
 | --- | --- |
-| `student` | 学生（student_id 主键，学号唯一） |
-| `course` | 课程 |
-| `student_course` | 学生选课中间表（联合唯一键 `uk_sc(student_id, course_id)`，两个外键） |
+| `student` | 学生（`student_id` 主键，`uk_sno` 学号唯一） |
+| `course` | 课程（`course_id` 主键） |
+| `student_course` | 学生选课中间表（`uk_sc(student_id, course_id)` 联合唯一，两个外键） |
+
+索引策略：
+
+- `student.uk_sno`：学号唯一，防止重复录入；
+- `student_course.uk_sc`：同一学生同一门课只能选一次，同时可加速按 `student_id` 的查询；
+- 两个外键 `student_course_ibfk_1/2`：InnoDB 自动创建，分别支撑按学生、按课程的关联查询。
 
 初始化顺序（`student_course` 有外键指向另外两张表，必须先拆再建）：
 
@@ -91,6 +107,7 @@ mybatis:
 - `serverTimezone=Asia/Shanghai` 解决时区问题
 - `type-aliases-package` 让 XML 里可以写 `Student`、`Course` 这种短别名
 - `map-underscore-to-camel-case` 负责 `create_time → createTime` 这类自动映射
+- `StudentCourseVO` 不在 `entity` 包下，XML 里使用全限定名
 
 ## 运行
 
@@ -103,7 +120,16 @@ mvn -DskipTests package
 java -jar target/*.jar
 ```
 
-启动后默认监听 `http://localhost:8080`。
+启动后监听 `http://localhost:8080`。
+
+## API 文档
+
+启动后访问：
+
+- Swagger UI：`http://localhost:8080/swagger-ui/index.html`
+- OpenAPI JSON：`http://localhost:8080/v3/api-docs`
+
+接口通过 `@Tag`、`@Operation`、`@Schema` 注解生成文档，可在线调试。
 
 ## 接口清单
 
@@ -111,24 +137,37 @@ java -jar target/*.jar
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/students` | 学生列表 |
+| GET | `/students` | 学生列表，返回 `StudentVO` 数组 |
 | GET | `/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
-| POST | `/students` | 新增（`@Valid` 校验手机号） |
-| PUT | `/students` | 修改 |
-| DELETE | `/students/{id}` | 删除 |
-| GET | `/students/page?pageNum=1&pageSize=5` | 分页查询 |
+| POST | `/students` | 新增，入参 `StudentSaveDTO` |
+| PUT | `/students` | 修改，入参 `StudentUpdateDTO` |
+| DELETE | `/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
+| GET | `/students/page?pageNum=1&pageSize=10` | 分页查询 |
 | GET | `/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
 | GET | `/students/check-phone?phone=13800138000` | 方法参数校验演示 |
+
+`StudentSaveDTO` 字段：
+
+| 字段 | 类型 | 必填 | 校验 |
+| --- | --- | --- | --- |
+| studentSno | String | 是 | 非空，≤20 字符 |
+| studentName | String | 是 | 非空，≤50 字符 |
+| studentAge | Integer | 是 | 1 ~ 150 |
+| studentMajor | String | 否 | ≤50 字符 |
+| studentEnrollDate | String | 否 | `yyyy-MM-dd` |
+| studentTelephone | String | 否 | `@Phone`：11 位，13/14/15/17/18/19 开头 |
+
+`StudentUpdateDTO` 在此基础上多一个必填的 `studentId`。
 
 ### 课程
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/course` | 课程列表 |
-| GET | `/course/{id}` | 按 ID 查询 |
+| GET | `/course/{id}` | 按 ID 查询，不存在返回「课程不存在」 |
 | POST | `/course` | 新增 |
-| PUT | `/course` | 修改 |
-| DELETE | `/course/{id}` | 删除（有学生选修时返回「该课程还有学生选修，不能删除」） |
+| PUT | `/course` | 修改，不存在返回「要更新的课程不存在」 |
+| DELETE | `/course/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
 
 ## 统一响应
 
@@ -138,12 +177,29 @@ java -jar target/*.jar
 { "code": 20014, "message": "查询成功", "data": {} }
 ```
 
+HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表达具体业务结果。
+
+| HTTP | 场景 |
+| --- | --- |
+| 200 | 请求处理成功（含业务成功） |
+| 400 | 参数校验失败、业务规则不通过（学生不存在、学号重复等） |
+| 500 | 系统异常、数据库异常，不暴露堆栈 |
+
+业务码：
+
 | code | 含义 |
 | --- | --- |
 | 20011 / 20012 / 20013 / 20014 | 新增 / 删除 / 修改 / 查询成功 |
-| 20015 ~ 20018 | 对应的失败 |
+| 20015 / 20016 / 20017 / 20018 | 新增 / 删除 / 修改 / 查询失败 |
 | 400 | 参数校验失败 |
+| 50001 | 数据库操作失败 |
 | 99999 | 未预期异常（兜底） |
+
+失败示例：
+
+```json
+{ "code": 400, "message": "手机号格式不正确", "data": null }
+```
 
 分页返回示例：
 
@@ -161,12 +217,39 @@ java -jar target/*.jar
 }
 ```
 
-## 校验与异常
+## 参数校验
 
 - `@Phone`：11 位数字，以 13/14/15/17/18/19 开头，默认提示「手机号格式不正确」
-  - 用在实体字段上：`@Valid @RequestBody Student` 触发
+  - 用在 DTO 字段上：`@Valid @RequestBody StudentSaveDTO` 触发
   - 用在方法参数上：接口类加 `@Validated` 后由 `check-phone` 演示
-- 全局异常处理覆盖：`BusinessException`、`SystemException`、`MethodArgumentNotValidException`、`ConstraintViolationException`、`DataAccessException`、`Exception`
+- DTO 上的 `@NotBlank`、`@NotNull`、`@Min`、`@Max`、`@Size` 负责非空与范围校验
+- 校验失败统一返回 HTTP 400 + 首个字段的错误提示
+
+## 异常处理
+
+`ResultControllerAdvice` 统一转换为 `{code, message, data}`：
+
+| 异常 | HTTP | 说明 |
+| --- | --- | --- |
+| `BusinessException` | 400 | 业务规则不通过，携带业务码 |
+| `MethodArgumentNotValidException` | 400 | `@RequestBody` 校验失败 |
+| `ConstraintViolationException` | 400 | 方法参数校验失败 |
+| `DataAccessException` | 500 | 数据库异常，日志记录详细堆栈 |
+| `SystemException` / 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
+
+业务校验放在 Service 层：更新/删除影响 0 行、按 ID 查不到、学号重复（`DuplicateKeyException`）都会抛 `BusinessException`。
+
+## 跨域
+
+`CORS/Cors.java` 全局配置：
+
+```java
+registry.addMapping("/**")
+        .allowedOrigins("http://127.0.0.1:5500")
+        .allowedMethods("*");
+```
+
+允许来源为前端调试地址 `http://127.0.0.1:5500`，预检请求（`OPTIONS`）可直接通过。
 
 ## 测试
 
@@ -174,4 +257,10 @@ java -jar target/*.jar
 mvn test
 ```
 
-包含 1 个上下文加载测试 + 5 个 Service 层 CRUD 测试（连接真实数据库，`@Transactional` 自动回滚）。运行前需保证 MySQL 已启动且 `demo_db` 已初始化。
+包含 1 个上下文加载测试 + 5 个 Service 层测试（连接真实数据库，`@Transactional` 自动回滚）：
+
+- 列表查询、按 ID 查询
+- 完整 CRUD 流程
+- 更新不存在的 ID、删除不存在的 ID（断言抛出 `BusinessException`）
+
+运行前需保证 MySQL 已启动且 `demo_db` 已初始化。

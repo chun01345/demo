@@ -4,7 +4,6 @@ import com.example.demo.annotation.Phone;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Result;
 import com.example.demo.entity.Student;
-import com.example.demo.exception.BusinessException;
 import com.example.demo.object.DTO.StudentSaveDTO;
 import com.example.demo.object.DTO.StudentUpdateDTO;
 import com.example.demo.object.VO.StudentCourseVO;
@@ -16,10 +15,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 

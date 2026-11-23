@@ -1,9 +1,13 @@
 package com.example.demo.object.converter;
 
 
+import com.example.demo.entity.Course;
 import com.example.demo.entity.Student;
+import com.example.demo.object.DTO.CourseSaveDTO;
+import com.example.demo.object.DTO.CourseUpdateDTO;
 import com.example.demo.object.DTO.StudentSaveDTO;
 import com.example.demo.object.DTO.StudentUpdateDTO;
+import com.example.demo.object.VO.CourseVO;
 import com.example.demo.object.VO.StudentVO;
 
 import java.util.Collections;
@@ -14,6 +18,9 @@ public final class converter {
 
     private converter() {
     }
+
+    // ==================== 学生 ====================
+
     public static Student toEntity(StudentSaveDTO dto) {
         Student s = new Student();
         copy(dto, s);
@@ -54,6 +61,49 @@ public final class converter {
     }
 
     public static List<StudentVO> toVOList(List<Student> list) {
+        if (list == null || list.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return list.stream().map(converter::toVO).collect(Collectors.toList());
+    }
+
+    // ==================== 课程 ====================
+
+    public static Course toEntity(CourseSaveDTO dto) {
+        Course c = new Course();
+        copy(dto, c);
+        return c;
+    }
+
+    public static Course toEntity(CourseUpdateDTO dto) {
+        Course c = new Course();
+        c.setCourseId(dto.getCourseId());
+        copy(dto, c);
+        return c;
+    }
+
+    private static void copy(CourseSaveDTO dto, Course c) {
+        c.setCourseName(dto.getCourseName());
+        c.setCourseTeacher(dto.getCourseTeacher());
+        // 实体的 courseTime 是 int，DTO 用 Integer 才能做 @NotNull 校验，这里兜个底
+        c.setCourseTime(dto.getCourseTime() == null ? 0 : dto.getCourseTime());
+        c.setCourseDescription(dto.getCourseDescription());
+    }
+
+    public static CourseVO toVO(Course c) {
+        if (c == null) {
+            return null;
+        }
+        CourseVO vo = new CourseVO();
+        vo.setCourseId(c.getCourseId());
+        vo.setCourseName(c.getCourseName());
+        vo.setCourseTeacher(c.getCourseTeacher());
+        vo.setCourseTime(c.getCourseTime());
+        vo.setCourseDescription(c.getCourseDescription());
+        return vo;
+    }
+
+    public static List<CourseVO> toCourseVOList(List<Course> list) {
         if (list == null || list.isEmpty()) {
             return Collections.emptyList();
         }

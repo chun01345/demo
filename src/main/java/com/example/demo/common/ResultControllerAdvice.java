@@ -11,12 +11,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 
 @RestControllerAdvice
@@ -66,6 +67,14 @@ public class ResultControllerAdvice {
             return Result.fail(se.getCode(), se.getMessage());
         }
         log.error("未处理异常", ex);
-        return Result.fail(Code.UNKNOW_ERR, "系统繁忙，请稍后再试");
+        return Result.fail(Code.SYSTEM_ERR, "系统繁忙，请稍后再试");
+    }
+
+    //json写错
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> httpMessageNotReadable(HttpMessageNotReadableException ex) {
+        log.error("请求参数错误", ex);
+        return Result.fail(400, "请求参数错误");
     }
 }

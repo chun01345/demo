@@ -1,10 +1,14 @@
 package com.example.demo.controller;
 
 import com.example.demo.common.Result;
-import com.example.demo.entity.Course;
+import com.example.demo.object.DTO.CourseSaveDTO;
+import com.example.demo.object.DTO.CourseUpdateDTO;
+import com.example.demo.object.VO.CourseVO;
+import com.example.demo.object.converter.converter;
 import com.example.demo.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,27 +24,29 @@ public class CourseController {
 
     @Operation(summary = "查询所有课程")
     @GetMapping
-    public Result<List<Course>> findAll() {
-        return new Result<>(Code.QUERY_OK, "查询成功", courseService.listAll());
+    public Result<List<CourseVO>> findAll() {
+        return new Result<>(Code.QUERY_OK, "查询成功",
+                converter.toCourseVOList(courseService.listAll()));
     }
 
     @Operation(summary = "通过ID查询课程")
     @GetMapping("/{id}")
-    public Result<Course> getById(@PathVariable Long id) {
-        return new Result<>(Code.QUERY_OK, "查询成功", courseService.getById(id));
+    public Result<CourseVO> getById(@PathVariable Long id) {
+        return new Result<>(Code.QUERY_OK, "查询成功",
+                converter.toVO(courseService.getById(id)));
     }
 
     @Operation(summary = "保存课程")
     @PostMapping
-    public Result<Void> save(@RequestBody Course course) {
-        courseService.save(course);
+    public Result<Void> save(@Valid @RequestBody CourseSaveDTO dto) {
+        courseService.save(converter.toEntity(dto));
         return new Result<>(Code.SAVE_OK, "保存成功");
     }
 
     @Operation(summary = "更新课程")
     @PutMapping
-    public Result<Void> update(@RequestBody Course course) {
-        courseService.update(course);
+    public Result<Void> update(@Valid @RequestBody CourseUpdateDTO dto) {
+        courseService.update(converter.toEntity(dto));
         return new Result<>(Code.UPDATE_OK, "更新成功");
     }
 
