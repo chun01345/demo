@@ -2,7 +2,7 @@ package com.example.demo.mapper;
 
 
 import com.example.demo.entity.Student;
-import com.example.demo.entity.StudentCourseVo;
+import com.example.demo.object.VO.StudentCourseVO;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
@@ -21,7 +21,7 @@ public interface StudentMapper {
 
         List<Student> findAll();
 
-        List<StudentCourseVo> findStudentCourses(int studentId);
+        List<StudentCourseVO> findStudentCourses(int studentId);
 
         long count();
 

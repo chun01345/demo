@@ -4,6 +4,8 @@ create table student_course (
   student_id  bigint       not null comment '学生ID',
   course_id   bigint       not null comment '课程ID',
   score       decimal(10,2) default null comment '分数',
+# 同一个学生同一门课只能选一次
+  unique key uk_sc (student_id, course_id),
 # 关联学生表和课程表
   CONSTRAINT student_course_ibfk_1 FOREIGN KEY (student_id) REFERENCES student (student_id),
   CONSTRAINT student_course_ibfk_2 FOREIGN KEY (course_id)  REFERENCES course (course_id),

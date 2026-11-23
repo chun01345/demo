@@ -57,7 +57,8 @@
     </select>
 
 
-    <resultMap id="StudentCourseMap" type="studentCourseVo" autoMapping="true">
+    <!-- StudentCourseVO 在 object.VO 包，不在 type-aliases-package 内，用全限定名 -->
+    <resultMap id="StudentCourseMap" type="com.example.demo.object.VO.StudentCourseVO" autoMapping="true">
         <id     property="studentId"   column="student_id"/>
         <result property="studentName" column="student_name"/>
         <result property="courseName"  column="course_name"/>

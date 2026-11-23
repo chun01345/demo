@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.entity.Student;
+import com.example.demo.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,7 +77,9 @@ class StudentServiceTest {
 
         // 3. 删除
         assertTrue(studentService.delete(created.getStudentId().intValue()), "删除应返回 true");
-        assertNull(studentService.getById(created.getStudentId().intValue()), "删除后应查不到");
+        assertThrows(BusinessException.class,
+                () -> studentService.getById(created.getStudentId().intValue()),
+                "删除后查询应抛业务异常");
     }
 
     @Test
@@ -88,12 +91,12 @@ class StudentServiceTest {
         ghost.setStudentName("ghost");
         ghost.setStudentAge(1);
         ghost.setStudentMajor("x");
-        assertFalse(studentService.update(ghost));
+        assertThrows(BusinessException.class, () -> studentService.update(ghost));
     }
 
     @Test
     @DisplayName("删除不存在的 ID：返回 false")
     void testDeleteNonExistent() {
-        assertFalse(studentService.delete(999999));
+        assertThrows(BusinessException.class, () -> studentService.delete(999999));
     }
 }

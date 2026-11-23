@@ -6,60 +6,66 @@ import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.SystemException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+
 
 @RestControllerAdvice
 public class ResultControllerAdvice {
 
-    // 统一处理异常
-    //@ExceptionHandler用于接受异常对象，进行处理
-    @ExceptionHandler(SystemException.class)
-    public Result doSystemException(SystemException ex) {
-        //记录日志
-        //发送消息给运维
-        //发送邮件给开发人员，ex对象发送
-        return Result.fail(ex.getCode(), ex.getMessage());
-    }
+    private static final Logger log = LoggerFactory.getLogger(ResultControllerAdvice.class);
 
-
-
+    /** 业务异常 → 400 */
     @ExceptionHandler(BusinessException.class)
-    public Result doBusinessException(BusinessException ex) {
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> business(BusinessException ex) {
         return Result.fail(ex.getCode(), ex.getMessage());
     }
-    // 统一处理其他异常
-    @ExceptionHandler(Exception.class)
-    public Result handleException(Exception ex) {
-        System.out.println("统一处理异常：" + ex.getMessage());
-        return Result.fail(Code.UNKNOW_ERR, "系统繁忙，请稍后再试");
 
-    }
-
-    // phone处理参数校验失败异常
+    /** 请求体校验失败 → 400 */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public Result PhoneNotValid(MethodArgumentNotValidException ex) {
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> bodyInvalid(MethodArgumentNotValidException ex) {
         String msg = ex.getBindingResult().getFieldErrors().stream()
-                .findFirst()
-                .map(FieldError::getDefaultMessage)
-                .orElse("参数校验失败");
+                .findFirst().map(FieldError::getDefaultMessage).orElse("参数校验失败");
         return Result.fail(400, msg);
     }
 
-    // 处理参数校验失败异常
+    /** 方法参数校验失败（@Phone 用在 @RequestParam 上）→ 400 */
     @ExceptionHandler(ConstraintViolationException.class)
-    public Result handleConstraint(ConstraintViolationException ex) {
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> paramInvalid(ConstraintViolationException ex) {
         String msg = ex.getConstraintViolations().stream()
-                .findFirst()
-                .map(ConstraintViolation::getMessage)
-                .orElse("参数校验失败");
+                .findFirst().map(ConstraintViolation::getMessage).orElse("参数校验失败");
         return Result.fail(400, msg);
+    }
+
+    /** 数据库异常 → 500 */
+    @ExceptionHandler(DataAccessException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Result<Void> dataAccess(DataAccessException ex) {
+        log.error("数据库异常", ex);
+        return Result.fail(Code.SYSTEM_ERR, "数据库操作失败");
+    }
+
+    /** 系统异常 + 其他未预期异常 → 500 */
+    @ExceptionHandler({SystemException.class, Exception.class})
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Result<Void> other(Exception ex) {
+        if (ex instanceof SystemException se) {
+            log.error("系统异常", se);
+            return Result.fail(se.getCode(), se.getMessage());
+        }
+        log.error("未处理异常", ex);
+        return Result.fail(Code.UNKNOW_ERR, "系统繁忙，请稍后再试");
     }
 }
-
-
-
-

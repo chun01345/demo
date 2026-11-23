@@ -2,7 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.common.PageResult;
 import com.example.demo.entity.Student;
-import com.example.demo.entity.StudentCourseVo;
+import com.example.demo.object.VO.StudentCourseVO;
 
 
 
@@ -24,7 +24,7 @@ public interface StudentService {
 
     PageResult<Student> findByPage(int pageNum, int pageSize);
 
-    List<StudentCourseVo> findCourses(int studentId);
+    List<StudentCourseVO> findCourses(int studentId);
 
 }
 //服务类接口

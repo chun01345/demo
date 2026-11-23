@@ -1,11 +1,12 @@
-package com.example.demo.entity;
+package com.example.demo.object.VO;
 
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 
-public class StudentCourseVo {
+@Schema(description = "学生选课与成绩")
+public class StudentCourseVO {
     @Schema(description = "学生ID")
     private Long studentId;
     @Schema(description = "学生姓名")
@@ -14,7 +15,6 @@ public class StudentCourseVo {
     private String courseName;
     @Schema(description = "成绩")
     private BigDecimal score;
-
 
 
     public Long getStudentId() {

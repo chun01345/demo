@@ -1,0 +1,62 @@
+package com.example.demo.object.converter;
+
+
+import com.example.demo.entity.Student;
+import com.example.demo.object.DTO.StudentSaveDTO;
+import com.example.demo.object.DTO.StudentUpdateDTO;
+import com.example.demo.object.VO.StudentVO;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public final class converter {
+
+    private converter() {
+    }
+    public static Student toEntity(StudentSaveDTO dto) {
+        Student s = new Student();
+        copy(dto, s);
+        return s;
+    }
+
+    public static Student toEntity(StudentUpdateDTO dto) {
+        Student s = new Student();
+        s.setStudentId(dto.getStudentId());
+        copy(dto, s);
+        return s;
+    }
+
+    private static void copy(StudentSaveDTO dto, Student s) {
+        s.setStudentSno(dto.getStudentSno());
+        s.setStudentName(dto.getStudentName());
+        s.setStudentAge(dto.getStudentAge());
+        s.setStudentMajor(dto.getStudentMajor());
+        s.setStudentEnrollDate(dto.getStudentEnrollDate());
+        s.setStudentTelephone(dto.getStudentTelephone());
+    }
+
+    public static StudentVO toVO(Student s) {
+        if (s == null) {
+            return null;
+        }
+        StudentVO vo = new StudentVO();
+        vo.setStudentId(s.getStudentId());
+        vo.setStudentSno(s.getStudentSno());
+        vo.setStudentName(s.getStudentName());
+        vo.setStudentAge(s.getStudentAge());
+        vo.setStudentMajor(s.getStudentMajor());
+        vo.setStudentEnrollDate(s.getStudentEnrollDate());
+        vo.setStudentTelephone(s.getStudentTelephone());
+        vo.setCreateTime(s.getCreateTime());
+        vo.setUpdateTime(s.getUpdateTime());
+        return vo;
+    }
+
+    public static List<StudentVO> toVOList(List<Student> list) {
+        if (list == null || list.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return list.stream().map(converter::toVO).collect(Collectors.toList());
+    }
+}
