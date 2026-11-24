@@ -29,7 +29,7 @@ values (1, 1, 90.50),
        (7, 3, 85.00),
        (11, 5, 90.50);
 
-
+/*
 # 通过学生id排序
 # 隐式内连接
 select s.student_id, s.student_name,
@@ -131,3 +131,4 @@ from student;
 select * from course;
 select *
 from student_course;
+*/

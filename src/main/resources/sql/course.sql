@@ -1,4 +1,4 @@
-drop table course;
+drop table if exists course;
 create table course (
   course_id          bigint       not null auto_increment comment '主键ID',
   course_name        varchar(20)  not null comment '课程名',

@@ -51,11 +51,15 @@ public class JwtInterceptor implements HandlerInterceptor {
      * 3. ?token=xxx（兜底，方便浏览器直接调试）
      */
     private String resolveToken(HttpServletRequest request) {
+        //获取请求头
         String header = request.getHeader("Authorization");
+        //判断请求头是否为空，以及请求头是否以"Bearer "开头，如果是，则返回请求头中"Bearer "后的内容
         if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            return header.substring(7).trim();//去空格
+            return header.substring(7).trim();//从"Bearer "后的内容中开始获取并且去空格
         }
+        //获取请求头token
         String token = request.getHeader("token");
+        //判断请求头token是否为空或仅包含空格，如果是，则从请求参数中获取token
         if (token == null || token.isBlank()) {
             token = request.getParameter("token");
         }

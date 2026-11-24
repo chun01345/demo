@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 
 @RestControllerAdvice
@@ -83,4 +84,11 @@ public class ResultControllerAdvice {
     public Result<Void> typeMismatch(MethodArgumentTypeMismatchException ex) {
         return Result.fail(400, "参数 " + ex.getName() + " 格式不正确");
     }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<Void> notFound(NoResourceFoundException ex) {
+        return Result.fail(404, "接口不存在");
+    }
+
 }
