@@ -1,6 +1,6 @@
 # 学生选课管理（Spring Boot + MyBatis）
 
-一个基于 Spring Boot + MyBatis + MySQL 的学生 / 课程管理示例，覆盖分层开发、DTO/VO 解耦、自定义校验注解、统一响应、全局异常、CORS、resultMap 多表映射与分页查询。
+一个基于 Spring Boot + MyBatis + MySQL 的学生 / 课程管理示例，覆盖分层开发、DTO/VO 解耦、自定义校验注解、统一响应、全局异常、CORS、resultMap 多表映射、分页查询，以及基于 JWT + BCrypt 的登录鉴权。
 
 ## 技术栈
 
@@ -10,10 +10,12 @@
 | Spring Boot | 4.0.9 |
 | MyBatis Starter | 4.0.1 |
 | MySQL | 5.7 |
+| JWT | java-jwt 4.6.2 |
+| 密码加密 | hutool BCrypt 5.8.48 |
 | API 文档 | springdoc-openapi 3.2.1 |
 | 构建 | Maven |
 
-依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`springdoc-openapi-starter-webmvc-ui`、`spring-boot-starter-test`。
+依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`springdoc-openapi-starter-webmvc-ui`、`java-jwt`、`hutool-all`、`spring-boot-starter-test`。
 
 > 题目要求 Knife4j，但 Knife4j 4.x 目前不兼容 Spring Boot 4，因此改用同类的 springdoc-openapi 生成 OpenAPI 3 文档。
 
@@ -28,21 +30,30 @@ src/main/java/com/example/demo/
 ├── common/
 │   ├── Result.java                   统一响应体 {code, message, data}
 │   ├── PageResult.java               分页结构 {total, page, size, totalPages, list}
-│   └── ResultControllerAdvice.java   全局异常处理（异常 → HTTP 状态码 + 统一响应）
+│   ├── ResultControllerAdvice.java   全局异常处理（异常 → HTTP 状态码 + 统一响应）
+│   ├── interceptors/JwtInterceptor.java  登录拦截器：校验 token，失败返回 401
+│   └── utils/JwtUtils.java           生成 / 校验 JWT
+├── config/
+│   ├── SwaggerConfig.java            OpenAPI 文档信息
+│   └── WebConfig.java                注册拦截器与放行路径
 ├── controller/
 │   ├── Code.java                     响应码常量
-│   ├── StudentController.java        学生接口（DTO 入参、VO 出参）
+│   ├── StudentController.java        学生接口 + 登录 + 注册（DTO 入参、VO 出参）
 │   └── CourseController.java         课程接口
 ├── entity/
 │   ├── Student.java                  学生实体（与 student 表对应）
 │   └── Course.java                   课程实体（与 course 表对应）
 ├── object/
 │   ├── DTO/
-│   │   ├── StudentSaveDTO.java       新增学生入参（含校验注解）
-│   │   └── StudentUpdateDTO.java     修改学生入参（继承 SaveDTO，多一个必填 id）
+│   │   ├── LoginDTO.java             登录入参（studentName、password）
+│   │   ├── StudentSaveDTO.java       新增 / 注册入参（含 password 与校验注解）
+│   │   ├── StudentUpdateDTO.java     修改入参（password 可选）
+│   │   ├── CourseSaveDTO.java        课程新增入参
+│   │   └── CourseUpdateDTO.java      课程修改入参
 │   ├── VO/
-│   │   ├── StudentVO.java            学生出参
-│   │   └── StudentCourseVO.java      学生-课程-分数 查询结果
+│   │   ├── StudentVO.java            学生出参（不含密码）
+│   │   ├── StudentCourseVO.java      学生-课程-分数 查询结果
+│   │   └── CourseVO.java             课程出参
 │   └── converter/converter.java      DTO/VO 与 Entity 的转换
 ├── exception/                        业务异常 / 系统异常
 ├── mapper/                           StudentMapper、CourseMapper（接口）
@@ -51,7 +62,7 @@ src/main/java/com/example/demo/
 
 src/main/resources/
 ├── application.yml                   数据源 + MyBatis 配置
-├── mapper/StudentMapper.xml          学生 SQL（resultMap、分页、三表联查）
+├── mapper/StudentMapper.xml          学生 SQL（resultMap、分页、三表联查、登录查询）
 ├── mapper/CourseMapper.xml           课程 SQL
 └── sql/                              建表与初始化脚本
 ```
@@ -62,7 +73,7 @@ src/main/resources/
 
 | 表 | 说明 |
 | --- | --- |
-| `student` | 学生（`student_id` 主键，`uk_sno` 学号唯一） |
+| `student` | 学生（`student_id` 主键，`uk_sno` 学号唯一，`student_password` 存 BCrypt 哈希） |
 | `course` | 课程（`course_id` 主键） |
 | `student_course` | 学生选课中间表（`uk_sc(student_id, course_id)` 联合唯一，两个外键） |
 
@@ -86,6 +97,8 @@ source src/main/resources/sql/student_course.sql;
 
 > 也可以在 IDEA 的数据库控制台里按同样顺序执行这三个文件。
 
+`student.sql` 里的初始密码是 BCrypt 哈希，明文统一为 **`123456`**，导入后即可用「张三 / 123456」登录。
+
 ## 配置
 
 `application.yml` 关键项：
@@ -107,7 +120,7 @@ mybatis:
 - `serverTimezone=Asia/Shanghai` 解决时区问题
 - `type-aliases-package` 让 XML 里可以写 `Student`、`Course` 这种短别名
 - `map-underscore-to-camel-case` 负责 `create_time → createTime` 这类自动映射
-- `StudentCourseVO` 不在 `entity` 包下，XML 里使用全限定名
+- `StudentCourseVO`、`CourseVO` 不在 `entity` 包下，XML 里使用全限定名
 
 ## 运行
 
@@ -129,9 +142,99 @@ java -jar target/*.jar
 - Swagger UI：`http://localhost:8080/swagger-ui/index.html`
 - OpenAPI JSON：`http://localhost:8080/v3/api-docs`
 
-接口通过 `@Tag`、`@Operation`、`@Schema` 注解生成文档，可在线调试。
+接口通过 `@Tag`、`@Operation`、`@Schema` 注解生成文档，可在线调试。文档路径已在拦截器中放行，无需 token 即可打开。
+
+## 认证（JWT）
+
+### 1. 登录拿 token
+
+```http
+POST /students/login
+Content-Type: application/json
+
+{ "studentName": "张三", "password": "123456" }
+```
+
+```json
+{
+  "code": 40001,
+  "message": "登录成功",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
+    "studentId": 1,
+    "studentName": "张三"
+  }
+}
+```
+
+登录逻辑：按姓名查学生 → 校验密码（BCrypt，`BCrypt.checkpw`）→ 签发 HS256 JWT，`exp` 为 90 天。
+
+### 2. 携带 token 访问
+
+标准写法：
+
+```http
+GET /students
+Authorization: Bearer <token>
+```
+
+为兼容旧调用，以下两种也支持：
+
+```http
+GET /students
+token: <token>
+```
+
+```
+GET /students?token=<token>
+```
+
+### 3. 拦截规则
+
+`WebConfig` 中拦截 `/**`，放行以下路径：
+
+| 放行路径 | 说明 |
+| --- | --- |
+| `/students/login` | 登录 |
+| `/students/register` | 注册 |
+| `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html` | API 文档 |
+| `/error` | 错误转发 |
+
+其余请求都会经过 `JwtInterceptor` 校验，失败返回 **HTTP 401**：
+
+```json
+{ "code": 401, "message": "未登录或 token 无效", "data": null }
+```
+
+`OPTIONS` 预检请求直接放行，不会被拦截。
+
+### 4. token 校验失败提示
+
+| 情况 | message |
+| --- | --- |
+| 未携带 token / 无法解析 | 未登录或 token 无效 |
+| 签名错误、算法不匹配 | token 无效 |
+| 已过期 | token 已过期 |
+
+> 密钥当前写在 `JwtUtils.SECRET`，生产环境应改为配置项并定期更换。
 
 ## 接口清单
+
+除「登录」「注册」外，其余接口都需要在请求头带 token。
+
+### 登录与注册
+
+| 方法 | 路径 | 需登录 | 说明 |
+| --- | --- | --- | --- |
+| POST | `/students/login` | 否 | 登录，入参 `LoginDTO` |
+| POST | `/students/register` | 否 | 注册，入参 `StudentSaveDTO`，密码 BCrypt 入库 |
+
+`LoginDTO` 字段：
+
+| 字段 | 类型 | 必填 | 校验 |
+| --- | --- | --- | --- |
+| studentName | String | 是 | 非空 |
+| password | String | 是 | 非空 |
 
 ### 学生
 
@@ -139,25 +242,25 @@ java -jar target/*.jar
 | --- | --- | --- |
 | GET | `/students` | 学生列表，返回 `StudentVO` 数组 |
 | GET | `/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
-| POST | `/students` | 新增，入参 `StudentSaveDTO` |
-| PUT | `/students` | 修改，入参 `StudentUpdateDTO` |
+| PUT | `/students` | 修改，入参 `StudentUpdateDTO`（password 可选） |
 | DELETE | `/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
 | GET | `/students/page?pageNum=1&pageSize=10` | 分页查询 |
 | GET | `/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
 | GET | `/students/check-phone?phone=13800138000` | 方法参数校验演示 |
 
-`StudentSaveDTO` 字段：
+`StudentSaveDTO` 字段（注册 / 新增）：
 
 | 字段 | 类型 | 必填 | 校验 |
 | --- | --- | --- | --- |
 | studentSno | String | 是 | 非空，≤20 字符 |
 | studentName | String | 是 | 非空，≤50 字符 |
+| password | String | 是 | 非空，6~20 位 |
 | studentAge | Integer | 是 | 1 ~ 150 |
 | studentMajor | String | 否 | ≤50 字符 |
 | studentEnrollDate | String | 否 | `yyyy-MM-dd` |
 | studentTelephone | String | 否 | `@Phone`：11 位，13/14/15/17/18/19 开头 |
 
-`StudentUpdateDTO` 在此基础上多一个必填的 `studentId`。
+`StudentUpdateDTO` 在此基础上多一个必填的 `studentId`，`password` 改为可选（不传表示不改密码）。
 
 ### 课程
 
@@ -182,7 +285,8 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | HTTP | 场景 |
 | --- | --- |
 | 200 | 请求处理成功（含业务成功） |
-| 400 | 参数校验失败、业务规则不通过（学生不存在、学号重复等） |
+| 400 | 参数校验失败、参数格式错误、业务规则不通过（学生不存在、学号重复等） |
+| 401 | 未登录、token 无效或已过期 |
 | 500 | 系统异常、数据库异常，不暴露堆栈 |
 
 业务码：
@@ -191,7 +295,9 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | --- | --- |
 | 20011 / 20012 / 20013 / 20014 | 新增 / 删除 / 修改 / 查询成功 |
 | 20015 / 20016 / 20017 / 20018 | 新增 / 删除 / 修改 / 查询失败 |
-| 400 | 参数校验失败 |
+| 40001 | 登录成功 |
+| 400 | 参数校验 / 参数格式错误 |
+| 401 | 未授权 |
 | 50001 | 数据库操作失败 |
 | 99999 | 未预期异常（兜底） |
 
@@ -234,6 +340,8 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | `BusinessException` | 400 | 业务规则不通过，携带业务码 |
 | `MethodArgumentNotValidException` | 400 | `@RequestBody` 校验失败 |
 | `ConstraintViolationException` | 400 | 方法参数校验失败 |
+| `HttpMessageNotReadableException` | 400 | 请求体不是合法 JSON |
+| `MethodArgumentTypeMismatchException` | 400 | 路径 / 查询参数类型不对 |
 | `DataAccessException` | 500 | 数据库异常，日志记录详细堆栈 |
 | `SystemException` / 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
 
@@ -246,10 +354,30 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 ```java
 registry.addMapping("/**")
         .allowedOrigins("http://127.0.0.1:5500")
-        .allowedMethods("*");
+        .allowedMethods("*")
+        .allowedHeaders("Content-Type", "Authorization", "token")
+        .allowCredentials(true)
+        .maxAge(3600);
 ```
 
-允许来源为前端调试地址 `http://127.0.0.1:5500`，预检请求（`OPTIONS`）可直接通过。
+- 允许来源：前端调试地址 `http://127.0.0.1:5500`
+- 允许请求头：`Content-Type`、`Authorization`、`token`
+- 允许携带 Cookie / 凭证（`allowCredentials(true)`）
+- 预检结果缓存 1 小时
+- `OPTIONS` 预检由拦截器直接放行，不会返回 401
+
+### 验证页
+
+`src/main/resources/static/cors-test.html` 是验证「跨域 + JWT」的静态页面，有两种打开方式：
+
+| 方式 | 访问地址 | 验证内容 |
+| --- | --- | --- |
+| 应用自带 | `http://127.0.0.1:8080/cors-test.html` | 同源，验证登录 / token / 401 |
+| 前端端口 | `http://127.0.0.1:5500/cors-test.html` | 跨域，验证 CORS 与 Cookie |
+
+5500 方式：在 `src/main/resources/static` 目录执行 `python -m http.server 5500`，或用 VS Code 的 Live Server 打开该文件（必须用 `127.0.0.1`，不能用 `localhost`，否则来源不在白名单里）。
+
+点「一键验证」，页面依次执行：登录拿 token → 带 token 请求 → 不带 token 请求（预期 401），日志里三步都显示 ✔ 即通过，控制台不应出现 CORS 报错。页面里每个请求都用 `credentials: 'include'` 发出，用来验证 `allowCredentials(true)` 是否生效。
 
 ## 测试
 
@@ -257,10 +385,12 @@ registry.addMapping("/**")
 mvn test
 ```
 
-包含 1 个上下文加载测试 + 5 个 Service 层测试（连接真实数据库，`@Transactional` 自动回滚）：
+共 8 个用例：
 
-- 列表查询、按 ID 查询
-- 完整 CRUD 流程
-- 更新不存在的 ID、删除不存在的 ID（断言抛出 `BusinessException`）
+| 测试类 | 数量 | 内容 |
+| --- | --- | --- |
+| `DemoApplicationTests` | 1 | Spring 上下文加载 |
+| `StudentServiceTest` | 5 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在（断言抛 `BusinessException`） |
+| `SpringJwtTest` | 2 | 生成 JWT、验签并断言 payload |
 
-运行前需保证 MySQL 已启动且 `demo_db` 已初始化。
+`StudentServiceTest` 连接真实数据库，`@Transactional` 自动回滚。运行前需保证 MySQL 已启动且 `demo_db` 已初始化。

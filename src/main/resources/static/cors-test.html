@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>跨域 + JWT 验证</title>
+</head>
+<body>
+
+<h3>跨域 + JWT 验证页</h3>
+
+<p>
+  后端地址
+  <input id="base" value="http://127.0.0.1:8080" size="30">
+</p>
+
+<p>
+  姓名 <input id="name" value="张三" size="10">
+  密码 <input id="pwd" value="123456" size="10">
+  <button id="btn">一键验证</button>
+</p>
+
+<pre id="out" style="background:#f5f5f5;padding:12px;min-height:160px;font-size:13px;"></pre>
+
+<script>
+(function () {
+  var out = document.getElementById('out');
+
+  function log(s) {
+    out.textContent += s + '\n';
+  }
+
+  function base() {
+    return document.getElementById('base').value.trim().replace(/\/+$/, '');
+  }
+
+  function call(path, options) {
+    options = options || {};
+    options.mode = 'cors';
+    options.credentials = 'include';
+
+    var url = base() + path;
+    var method = options.method || 'GET';
+
+    return fetch(url, options).then(function (res) {
+      return res.text().then(function (text) {
+        log('  ' + method + ' ' + url + '  ->  ' + res.status + '  ' + text.slice(0, 160));
+        var json = null;
+        try { json = JSON.parse(text); } catch (e) {}
+        return { status: res.status, json: json, text: text };
+      });
+    }).catch(function (err) {
+      log('  ' + method + ' ' + url + '  ->  请求失败：' + err.message);
+      log('  （浏览器没拿到响应，通常是对面没启动，或跨域被拦）');
+      throw err;
+    });
+  }
+
+  async function run() {
+    out.textContent = '';
+    var pass = 0;
+    var fail = 0;
+
+    log('页面：' + location.href);
+    log('');
+
+    log('[1] 登录拿 token');
+    var token = null;
+    try {
+      var login = await call('/students/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentName: document.getElementById('name').value.trim(),
+          password: document.getElementById('pwd').value
+        })
+      });
+      token = login.json && login.json.data && login.json.data.token;
+      if (login.status === 200 && token) {
+        pass++;
+        log('  ✔ 登录成功');
+      } else {
+        fail++;
+        log('  ✘ 登录失败：' + (login.json ? login.json.message : login.text));
+        return summary(pass, fail);
+      }
+    } catch (e) {
+      fail++;
+      return summary(pass, fail);
+    }
+
+    log('');
+    log('[2] 带 token 查询 /students');
+    try {
+      var auth = await call('/students', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (auth.status === 200 && auth.json && auth.json.code === 20014) {
+        pass++;
+        log('  ✔ 查询成功，共 ' + auth.json.data.length + ' 条');
+      } else {
+        fail++;
+        log('  ✘ 查询失败');
+      }
+    } catch (e) {
+      fail++;
+    }
+
+    log('');
+    log('[3] 不带 token 查询（预期 401）');
+    try {
+      var noauth = await call('/students');
+      if (noauth.status === 401) {
+        pass++;
+        log('  ✔ 正确返回 401');
+      } else {
+        fail++;
+        log('  ✘ 期望 401，实际 ' + noauth.status);
+      }
+    } catch (e) {
+      fail++;
+    }
+
+    summary(pass, fail);
+  }
+
+  function summary(pass, fail) {
+    log('');
+    if (fail === 0) {
+      log('结果：全部通过（' + pass + ' 项）。跨域、Cookie、JWT 鉴权都正常。');
+    } else {
+      log('结果：' + pass + ' 项通过，' + fail + ' 项失败。');
+    }
+  }
+
+  document.getElementById('btn').onclick = run;
+})();
+</script>
+
+</body>
+</html>

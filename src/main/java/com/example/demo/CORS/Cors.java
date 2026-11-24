@@ -14,7 +14,7 @@ public class Cors implements WebMvcConfigurer {
 //                .allowedMethods("*");
         registry.addMapping("/**")
                 .allowedOrigins("http://127.0.0.1:5500")
-                .allowedMethods("*")
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Content-Type", "Authorization", "token")
                 .allowCredentials(true)
                 .maxAge(3600);//缓存时间，单位为秒

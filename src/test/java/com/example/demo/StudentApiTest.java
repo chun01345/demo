@@ -1,0 +1,113 @@
+package com.example.demo;
+
+import com.example.demo.common.utils.JwtUtils;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)//避免端口占用冲突
+class StudentApiTest {
+
+    @Autowired
+    private WebApplicationContext context;
+
+    private MockMvc mockMvc;
+
+    /*
+    * mock的使用方式
+    * */
+//    @Test
+//    public void testMock() throws Exception {
+//        MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get("/url"))
+//                .andExpect(MockMvcResultMatchers.status().isOk());//添加预期,实际不符则报错
+//                .andDo(MockMvcResultHandlers.print()); // 打印结果
+//                .andReturn(); // 返回结果
+//    }
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    private String token() {
+        Map<String, String> payload = new HashMap<>();
+        payload.put("studentName", "张三");
+        payload.put("password", "$2a$10$ajjQ88YDeaqjNIP8qpOXye8Y.AfDHv/B3B8GwDWX2ji.PfPaU8tYm");
+        System.out.println(JwtUtils.getToken(payload));
+        return JwtUtils.getToken(payload);
+    }
+
+    @Test
+    @DisplayName("未携带 token：401 + 统一响应")
+    void unauthorized() throws Exception {
+        mockMvc.perform(get("/students"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401));
+    }
+
+    @Test
+    @DisplayName("登录成功：40001 + token")
+    void loginOk() throws Exception {
+        mockMvc.perform(post("/students/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentName\":\"张三\",\"password\":\"123456\"}"
+                                .getBytes(StandardCharsets.UTF_8)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(40001))
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("登录失败：密码错误 400")
+    void loginFail() throws Exception {
+        mockMvc.perform(post("/students/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentName\":\"张三\",\"password\":\"wrong\"}"
+                                .getBytes(StandardCharsets.UTF_8)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(20018));
+    }
+
+    @Test
+    @DisplayName("带 Bearer token：查询成功")
+    void listWithToken() throws Exception {
+        mockMvc.perform(get("/students")
+                        .header("Authorization", "Bearer " + token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(20014))//解析为json对象获取对应的数据
+                .andExpect(jsonPath("$.data").isArray());//解析为json对象获取对应的数据
+    }
+
+    @Test
+    @DisplayName("注册手机号非法：400 + 字段提示")
+    void registerInvalid() throws Exception {
+        mockMvc.perform(post("/students/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(("{\"studentSno\":\"T9999\",\"studentName\":\"x\","
+                                + "\"password\":\"123456\",\"studentAge\":20,"
+                                + "\"studentTelephone\":\"123\"}")
+                                .getBytes(StandardCharsets.UTF_8)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("手机号格式不正确"));
+    }
+}

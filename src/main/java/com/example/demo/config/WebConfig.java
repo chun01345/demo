@@ -15,6 +15,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/students/login","/students/register",
+                        "/cors-test.html", "/favicon.ico",
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");
     }
 }

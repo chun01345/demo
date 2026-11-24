@@ -13,12 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * 学生服务层测试
- *
- * @SpringBootTest  启动完整 Spring 容器（会连真实数据库）
- * @Transactional   每个测试方法结束后自动回滚，不会污染数据库
- */
+
 @SpringBootTest
 @Transactional
 class StudentServiceTest {
