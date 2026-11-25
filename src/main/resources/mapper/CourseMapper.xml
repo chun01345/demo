@@ -17,12 +17,23 @@
     </insert>
 
 
-    <update id="update" >
-        update course set
-              course_name = #{courseName},
-              course_teacher = #{courseTeacher},
-              course_description = #{courseDescription},
-              course_time = #{courseTime} where course_id = #{courseId}
+    <update id="update">
+        update course
+        <set>
+            <if test="courseName != null and courseName != ''">
+                course_name = #{courseName},
+            </if>
+            <if test="courseTeacher != null and courseTeacher != ''">
+                course_teacher = #{courseTeacher},
+            </if>
+            <if test="courseDescription != null">
+                course_description = #{courseDescription},
+            </if>
+            <if test="courseTime != null and courseTime > 0">
+                course_time = #{courseTime},
+            </if>
+        </set>
+        where course_id = #{courseId}
     </update>
 
 

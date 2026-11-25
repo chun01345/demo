@@ -1,4 +1,4 @@
-package com.example.demo.object.VO;
+package com.example.demo.object.vo;
 
 
 import io.swagger.v3.oas.annotations.media.Schema;

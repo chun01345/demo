@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+
+<configuration scan="true" scanPeriod="60 seconds" debug="false">
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+<!--            格式化输出：%d代表日期，%thread代表线程名，%-5level代表日志级别，DEBUG，INFO等，-5表示统一输出5个字符-->
+                <!-- %logger{36}代表logger名称，%msg代表日志内容，%n代表换行 -->
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+<!--    file 输出：暂未启用。启用前需要补 <file> 与 <rollingPolicy>，否则 appender 启动会失败 -->
+<!--
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filenamePattern>D:/logs/demo-%d{yyyy-MM-dd}.-%i.log</filenamePattern>
+        <maxHistory>30</maxHistory>
+        <maxFileSize>10MB</maxFileSize>
+
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+-->
+    <root level="INFO">
+        <appender-ref ref="STDOUT" />
+    </root>
+
+    <!-- 自己项目的包开到 DEBUG，能看到 SQL 和业务日志 -->
+    <logger name="com.example.demo" level="DEBUG"/>
+</configuration>

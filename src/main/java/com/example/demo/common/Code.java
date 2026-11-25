@@ -1,6 +1,4 @@
-package com.example.demo.controller;
-
-import com.example.demo.common.Result;
+package com.example.demo.common;
 
 public class Code {
     public static final int SAVE_OK = 20011;

@@ -74,7 +74,7 @@
           password: document.getElementById('pwd').value
         })
       });
-      token = login.json && login.json.data && login.json.data.token;
+      token = login.json && login.json.data && login.json.data.accessToken;
       if (login.status === 200 && token) {
         pass++;
         log('  ✔ 登录成功');

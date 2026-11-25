@@ -1,35 +1,41 @@
 package com.example.demo.common.interceptors;
 
 import com.auth0.jwt.exceptions.AlgorithmMismatchException;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.exceptions.SignatureVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.example.demo.common.utils.JwtUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import com.example.demo.common.Result;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-
+@Slf4j
+@Component
 public class JwtInterceptor implements HandlerInterceptor {
-    private static final Logger log = LoggerFactory.getLogger(JwtInterceptor.class);
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;// 允许跨域请求
 
-        String token = resolveToken(request);
+        String token = resolveToken(request);// 获取 token
         try {
-            JwtUtils.JwtVerify(token);
+            JwtUtils.verify(token, JwtUtils.TYPE_ACCESS);
             return true;
         } catch (TokenExpiredException e) {
-            log.warn("token 已过期");
+            log.warn("token 校验失败 method={} uri={} reason={}",
+                    request.getMethod(), request.getRequestURI(), e.getMessage());
             return reject(response, "token 已过期");
         } catch (SignatureVerificationException | AlgorithmMismatchException e) {
             log.warn("token 校验失败: {}", e.getMessage());
+            return reject(response, "token 无效");
+        } catch (JWTVerificationException e) {
+            // 类型不匹配：拿 refresh 调业务接口
+            log.warn("token 类型不正确: {}", e.getMessage());
             return reject(response, "token 无效");
         } catch (Exception e) {
             log.warn("未携带或无法解析 token: {}", e.getMessage());

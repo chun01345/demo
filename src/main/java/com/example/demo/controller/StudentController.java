@@ -1,21 +1,26 @@
 package com.example.demo.controller;
 
 import com.example.demo.annotation.Phone;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.example.demo.common.Code;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.Student;
-import com.example.demo.object.DTO.LoginDTO;
-import com.example.demo.object.DTO.StudentSaveDTO;
-import com.example.demo.object.DTO.StudentUpdateDTO;
-import com.example.demo.object.VO.StudentCourseVO;
-import com.example.demo.object.VO.StudentVO;
-import com.example.demo.object.converter.converter;
+import com.example.demo.object.dto.LoginDTO;
+import com.example.demo.object.dto.RefreshTokenDTO;
+import com.example.demo.object.dto.StudentQueryDTO;
+import com.example.demo.object.dto.StudentSaveDTO;
+import com.example.demo.object.dto.StudentUpdateDTO;
+import com.example.demo.object.vo.StudentCourseVO;
+import com.example.demo.object.vo.StudentVO;
+import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.service.StudentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +30,9 @@ import java.util.List;
 import java.util.Map;
 
 
+
 @Tag(name = "学生管理", description = "学生管理相关接口")
+@Slf4j
 @Validated
 @RestController
 @RequestMapping("/students")
@@ -37,14 +44,14 @@ public class StudentController {
     @Operation(summary = "注册学生")
     @PostMapping("/register")
     public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
-        studentService.register(converter.toEntity(dto));
+        studentService.register(StudentandCourseConverter.toEntity(dto));
         return new Result<>(Code.SAVE_OK, "保存成功");
     }
 
     @Operation(summary = "更新学生")
     @PutMapping
     public Result<Void> update(@Valid @RequestBody StudentUpdateDTO dto) {
-        studentService.update(converter.toEntity(dto));
+        studentService.update(StudentandCourseConverter.toEntity(dto));
         return new Result<>(Code.UPDATE_OK, "更新成功");
         }
 
@@ -59,13 +66,13 @@ public class StudentController {
     @GetMapping("/{id}")
     public Result<StudentVO> getById(@PathVariable int id) {
         return new Result<>(Code.QUERY_OK, "查询成功",
-                converter.toVO(studentService.getById(id)));}
+                StudentandCourseConverter.toVO(studentService.getById(id)));}
 
     @Operation(summary = "查询所有学生")
     @GetMapping
     public Result<List<StudentVO>> findAll() {
         return new Result<>(Code.QUERY_OK, "查询成功",
-                converter.toVOList(studentService.listAll()));
+                StudentandCourseConverter.toVOList(studentService.listAll()));
     }
 
     @Operation(summary = "检查手机号格式")
@@ -76,13 +83,11 @@ public class StudentController {
 
     @Operation(summary = "分页查询学生")
     @GetMapping("/page")
-    public Result<PageResult<StudentVO>> findPage(
-            @Parameter(description = "页码，从 1 开始") @RequestParam(defaultValue = "1") int pageNum,
-            @Parameter(description = "每页条数") @RequestParam(defaultValue = "10") int pageSize) {
-        PageResult<Student> page = studentService.findByPage(pageNum, pageSize);
+    public Result<PageResult<StudentVO>> findPage(StudentQueryDTO query) {
+        PageResult<Student> page = studentService.findByPage(query);
         PageResult<StudentVO> voPage = new PageResult<>(
                 page.getTotal(), page.getPage(), page.getSize(),
-                converter.toVOList(page.getList()));
+                StudentandCourseConverter.toVOList(page.getList()));
         return new Result<>(Code.QUERY_OK, "查询成功", voPage);
     }
 
@@ -92,21 +97,51 @@ public class StudentController {
         return new Result<>(Code.QUERY_OK, "查询成功", studentService.findCourses(id));
     }
 
-    @Operation(summary = "学生登录")
     @PostMapping("/login")
-    public Result<Map<String, String>> login(@Valid @RequestBody LoginDTO dto) {
+    public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
 
         Student student = studentService.login(dto.getStudentName(), dto.getPassword());
 
-        Map<String, String> payload = new HashMap<>();
-        payload.put("studentId", String.valueOf(student.getStudentId()));
-        payload.put("studentName", student.getStudentName());
+        // 1. 只放身份信息，给 JWT 用
+        Map<String, String> claims = new HashMap<>();
+        claims.put("studentId", String.valueOf(student.getStudentId()));
+        claims.put("studentName", student.getStudentName());
 
-        Map<String, String> data = new HashMap<>();
-        data.put("token", JwtUtils.getToken(payload));
-        data.put("studentId", payload.get("studentId"));
-        data.put("studentName", payload.get("studentName"));
+        // 2. 签两个 token
+        String access  = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, 2 * 3600L);
+        String refresh = JwtUtils.getToken(claims, JwtUtils.TYPE_REFRESH, 7 * 24 * 3600L);
+
+        // 3. 返回给前端的数据
+        Map<String, Object> data = new HashMap<>();
+        data.put("tokenType", "Bearer");
+        data.put("accessToken", access);
+        data.put("refreshToken", refresh);
+        data.put("expiresIn", 2 * 3600);
+
+        log.info("学生登录成功 studentId={} studentName={}",
+                student.getStudentId(), student.getStudentName());
 
         return new Result<>(Code.LOGIN_OK, "登录成功", data);
+    }
+
+    @Operation(summary = "刷新 access token")
+    @PostMapping("/refresh")
+    public Result<Map<String, Object>> refresh(@Valid @RequestBody RefreshTokenDTO dto) {
+        DecodedJWT jwt = JwtUtils.verify(dto.getRefreshToken(), JwtUtils.TYPE_REFRESH);
+
+        Map<String, String> claims = new HashMap<>();
+        claims.put("studentId", jwt.getClaim("studentId").asString());
+        String studentName = jwt.getClaim("studentName").asString();
+        if (studentName != null) {
+            claims.put("studentName", studentName);
+        }
+
+        String access = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, 2 * 3600L);
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("tokenType", "Bearer");
+        data.put("accessToken", access);
+        data.put("expiresIn", 2 * 3600);
+        return new Result<>(200, "刷新成功", data);
     }
 }

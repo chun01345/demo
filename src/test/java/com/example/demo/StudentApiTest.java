@@ -44,12 +44,19 @@ class StudentApiTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
-    private String token() {
+    private Map<String, String> claims() {
         Map<String, String> payload = new HashMap<>();
+        payload.put("studentId", "1");
         payload.put("studentName", "张三");
-        payload.put("password", "$2a$10$ajjQ88YDeaqjNIP8qpOXye8Y.AfDHv/B3B8GwDWX2ji.PfPaU8tYm");
-        System.out.println(JwtUtils.getToken(payload));
-        return JwtUtils.getToken(payload);
+        return payload;
+    }
+
+    private String token() {
+        return JwtUtils.getToken(claims(), JwtUtils.TYPE_ACCESS, 3600);
+    }
+
+    private String refreshToken() {
+        return JwtUtils.getToken(claims(), JwtUtils.TYPE_REFRESH, 3600);
     }
 
     @Test
@@ -69,7 +76,8 @@ class StudentApiTest {
                                 .getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(40001))
-                .andExpect(jsonPath("$.data.token").isNotEmpty());
+                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty());
     }
 
     @Test
@@ -105,5 +113,26 @@ class StudentApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value("手机号格式不正确"));
+    }
+
+    @Test
+    @DisplayName("refresh token 不能调用业务接口：401")
+    void refreshCannotAccessApi() throws Exception {
+        mockMvc.perform(get("/students")
+                        .header("Authorization", "Bearer " + refreshToken()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401));
+    }
+
+    @Test
+    @DisplayName("用 refresh token 换新 access token")
+    void refreshOk() throws Exception {
+        mockMvc.perform(post("/students/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(("{\"refreshToken\":\"" + refreshToken() + "\"}")
+                                .getBytes(StandardCharsets.UTF_8)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
     }
 }

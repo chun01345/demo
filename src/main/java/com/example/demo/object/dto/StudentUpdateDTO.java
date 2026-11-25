@@ -1,43 +1,33 @@
-package com.example.demo.object.VO;
-
+package com.example.demo.object.dto;
+import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
-
+import jakarta.validation.constraints.*;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
-@Schema(description = "学生返回结果")
-public class StudentVO {
+@Schema(description = "修改学生入参")
+public class StudentUpdateDTO {
 
-    @Schema(description = "学生ID", example = "1")
+    @NotNull(message = "学生ID不能为空")
     private Long studentId;
 
-    @Schema(description = "学号", example = "2024001")
+    @NotBlank(message = "学号不能为空") @Size(max = 20)
     private String studentSno;
 
-    @Schema(description = "姓名", example = "张三")
+    @NotBlank(message = "姓名不能为空") @Size(max = 50)
     private String studentName;
 
-    @Schema(description = "年龄", example = "18")
+    @NotNull @Min(1) @Max(150)
     private Integer studentAge;
 
-    @Schema(description = "专业", example = "计算机科学")
-    private String studentMajor;
-
-    @Schema(description = "入学日期", example = "2024-09-01")
-    @JsonFormat(pattern = "yyyy-MM-dd")
-    private LocalDate studentEnrollDate;
-
-    @Schema(description = "手机号", example = "13800138000")
+    @Size(max = 50) private String studentMajor;
+    @JsonFormat(pattern = "yyyy-MM-dd") private LocalDate studentEnrollDate;
+    @Phone
     private String studentTelephone;
 
-    @Schema(description = "创建时间", example = "2026-11-23 10:00:00")
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime createTime;
-
-    @Schema(description = "更新时间", example = "2026-11-23 10:00:00")
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime updateTime;
+    // 密码可选：不传就表示"不改密码"
+    @Size(min = 6, max = 20, message = "密码长度必须在 6~20 位之间")
+    private String password;
 
     public Long getStudentId() {
         return studentId;
@@ -95,19 +85,25 @@ public class StudentVO {
         this.studentTelephone = studentTelephone;
     }
 
-    public LocalDateTime getCreateTime() {
-        return createTime;
+    public String getPassword() {
+        return password;
     }
 
-    public void setCreateTime(LocalDateTime createTime) {
-        this.createTime = createTime;
+    public void setPassword(String password) {
+        this.password = password;
     }
 
-    public LocalDateTime getUpdateTime() {
-        return updateTime;
-    }
-
-    public void setUpdateTime(LocalDateTime updateTime) {
-        this.updateTime = updateTime;
+    @Override
+    public String toString() {
+        return "StudentUpdateDTO{" +
+                "studentId=" + studentId +
+                ", studentSno='" + studentSno + '\'' +
+                ", studentName='" + studentName + '\'' +
+                ", studentAge=" + studentAge +
+                ", studentMajor='" + studentMajor + '\'' +
+                ", studentEnrollDate=" + studentEnrollDate +
+                ", studentTelephone='" + studentTelephone + '\'' +
+                ", password='" + password + '\'' +
+                '}';
     }
 }

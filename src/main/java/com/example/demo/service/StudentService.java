@@ -2,7 +2,8 @@ package com.example.demo.service;
 
 import com.example.demo.common.PageResult;
 import com.example.demo.entity.Student;
-import com.example.demo.object.VO.StudentCourseVO;
+import com.example.demo.object.dto.StudentQueryDTO;
+import com.example.demo.object.vo.StudentCourseVO;
 
 
 
@@ -19,7 +20,7 @@ public interface StudentService {
 
     List<Student> listAll();
 
-    PageResult<Student> findByPage(int pageNum, int pageSize);
+    PageResult<Student> findByPage(StudentQueryDTO query);;
 
     List<StudentCourseVO> findCourses(int studentId);
 

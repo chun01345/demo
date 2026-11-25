@@ -2,10 +2,10 @@ package com.example.demo.mapper;
 
 
 import com.example.demo.entity.Student;
-import com.example.demo.object.VO.StudentCourseVO;
+import com.example.demo.object.vo.StudentCourseVO;
 import org.apache.ibatis.annotations.*;
 
-import java.util.List;
+import java.util.List;import com.example.demo.object.dto.StudentQueryDTO;
 
 @Mapper
 public interface StudentMapper {
@@ -21,9 +21,9 @@ public interface StudentMapper {
 
         List<StudentCourseVO> findStudentCourses(int studentId);
 
-        long count();
+        long count(StudentQueryDTO query);
 
-        List<Student> findByPage(@Param("start") int start, @Param("size") int size);
+        List<Student> findByPage(StudentQueryDTO query);
 
         Student findByName(@Param("studentName") String studentName);
 

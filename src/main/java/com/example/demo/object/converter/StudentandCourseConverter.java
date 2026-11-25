@@ -3,20 +3,17 @@ package com.example.demo.object.converter;
 
 import com.example.demo.entity.Course;
 import com.example.demo.entity.Student;
-import com.example.demo.object.DTO.CourseSaveDTO;
-import com.example.demo.object.DTO.CourseUpdateDTO;
-import com.example.demo.object.DTO.StudentSaveDTO;
-import com.example.demo.object.DTO.StudentUpdateDTO;
-import com.example.demo.object.VO.CourseVO;
-import com.example.demo.object.VO.StudentVO;
+import com.example.demo.object.dto.*;
+import com.example.demo.object.vo.CourseVO;
+import com.example.demo.object.vo.StudentVO;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public final class converter {
+public final class StudentandCourseConverter {
 
-    private converter() {
+    private StudentandCourseConverter() {
     }
 
     // ==================== 学生 ====================
@@ -68,9 +65,18 @@ public final class converter {
         if (list == null || list.isEmpty()) {
             return Collections.emptyList();
         }
-        return list.stream().map(converter::toVO).collect(Collectors.toList());
+        return list.stream().map(StudentandCourseConverter::toVO).collect(Collectors.toList());
     }
 
+
+    public static StudentQueryDTO toDTO(StudentQueryDTO dto) {
+
+        Student s = new Student();
+        s.setStudentName(dto.getStudentName());
+        s.setStudentMajor(dto.getStudentMajor());
+
+        return dto;
+    }
 
     // ==================== 课程 ====================
 
@@ -112,6 +118,6 @@ public final class converter {
         if (list == null || list.isEmpty()) {
             return Collections.emptyList();
         }
-        return list.stream().map(converter::toVO).collect(Collectors.toList());
+        return list.stream().map(StudentandCourseConverter::toVO).collect(Collectors.toList());
     }
 }

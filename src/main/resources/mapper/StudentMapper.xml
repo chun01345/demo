@@ -27,12 +27,24 @@
     <update id="update">
         update student
         <set>
+            <if test="studentSno != null and studentSno != ''">
             student_sno = #{studentSno},
+            </if>
+            <if test="studentName != null and studentName != ''">
             student_name = #{studentName},
+            </if>
+            <if test="studentAge > 0">
             student_age = #{studentAge},
+            </if>
+            <if test="studentMajor != null and studentMajor != ''">
             student_major = #{studentMajor},
+            </if>
+            <if test="studentEnrollDate != null">
             enroll_date = #{studentEnrollDate},
+            </if>
+            <if test="studentTelephone != null and studentTelephone != ''">
             student_telephone = #{studentTelephone},
+            </if>
             <if test="studentPassword != null and studentPassword != ''">
                 student_password = #{studentPassword},
             </if>
@@ -63,7 +75,7 @@
 
 
     <!-- StudentCourseVO 在 object.VO 包，不在 type-aliases-package 内，用全限定名 -->
-    <resultMap id="StudentCourseMap" type="com.example.demo.object.VO.StudentCourseVO" autoMapping="true">
+    <resultMap id="StudentCourseMap" type="com.example.demo.object.vo.StudentCourseVO" autoMapping="true">
         <id     property="studentId"   column="student_id"/>
         <result property="studentName" column="student_name"/>
         <result property="courseName"  column="course_name"/>
@@ -83,18 +95,38 @@
     </select>
 
 
+    <sql id="StudentWhere">
+        <where>
+            <if test="studentName != null and studentName != ''">
+                and student_name like concat('%', #{studentName}, '%')
+            </if>
+            <if test="studentMajor != null and studentMajor != ''">
+                and student_major = #{studentMajor}
+            </if>
+            <if test="minAge != null">
+                and student_age &gt;= #{minAge}
+            </if>
+            <if test="maxAge != null">
+                and student_age &lt;= #{maxAge}
+            </if>
+        </where>
+    </sql>
+
     <select id="count" resultType="long">
         select count(*) from student
+        <include refid="StudentWhere"/>
     </select>
 
     <select id="findByPage" resultMap="StudentMap">
         select <include refid="Base_StudentColumns"/>
         from student
+        <include refid="StudentWhere"/>
         order by student_id
-        limit #{size} offset #{start}
+        limit #{pageSize} offset #{offset}
     </select>
 
     <select id="findByName" resultMap="StudentMap">
-        SELECT * FROM student WHERE student_name = #{studentName}
+        SELECT <include refid="Base_StudentColumns"/>,student_password
+            FROM student WHERE student_name = #{studentName}
     </select>
 </mapper>

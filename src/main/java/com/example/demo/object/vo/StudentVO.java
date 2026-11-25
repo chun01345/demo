@@ -1,38 +1,27 @@
-package com.example.demo.object.DTO;
+package com.example.demo.object.vo;
 
-import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
-@Schema(description = "新增学生入参")
-public class StudentSaveDTO {
+@Schema(description = "学生返回结果")
+public class StudentVO {
+
+    @Schema(description = "学生ID", example = "1")
+    private Long studentId;
 
     @Schema(description = "学号", example = "2024001")
-    @NotBlank(message = "学号不能为空")
-    @Size(max = 20, message = "学号长度不能超过 20")
     private String studentSno;
 
     @Schema(description = "姓名", example = "张三")
-    @NotBlank(message = "姓名不能为空")
-    @Size(max = 50, message = "姓名长度不能超过 50")
     private String studentName;
 
-    @Schema(description = "密码", example = "123456")
-    @NotBlank(message = "密码不能为空")
-    @Size(min = 6, max = 20, message = "密码长度必须在 6~20 位之间")
-    private String password;
-
     @Schema(description = "年龄", example = "18")
-    @NotNull(message = "年龄不能为空")
-    @Min(value = 1, message = "年龄必须大于 0")
-    @Max(value = 150, message = "年龄不能超过 150")
     private Integer studentAge;
 
-    @Schema(description = "专业", example = "软件工程")
-    @Size(max = 50, message = "专业长度不能超过 50")
+    @Schema(description = "专业", example = "计算机科学")
     private String studentMajor;
 
     @Schema(description = "入学日期", example = "2024-09-01")
@@ -40,19 +29,22 @@ public class StudentSaveDTO {
     private LocalDate studentEnrollDate;
 
     @Schema(description = "手机号", example = "13800138000")
-    @Phone
     private String studentTelephone;
 
-    @Override
-    public String toString() {
-        return "StudentSaveDTO{" +
-                "studentSno='" + studentSno + '\'' +
-                ", studentName='" + studentName + '\'' +
-                ", studentAge=" + studentAge +
-                ", studentMajor='" + studentMajor + '\'' +
-                ", studentEnrollDate=" + studentEnrollDate +
-                ", studentTelephone='" + studentTelephone + '\'' +
-                '}';
+    @Schema(description = "创建时间", example = "2026-11-23 10:00:00")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createTime;
+
+    @Schema(description = "更新时间", example = "2026-11-23 10:00:00")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime updateTime;
+
+    public Long getStudentId() {
+        return studentId;
+    }
+
+    public void setStudentId(Long studentId) {
+        this.studentId = studentId;
     }
 
     public String getStudentSno() {
@@ -103,11 +95,19 @@ public class StudentSaveDTO {
         this.studentTelephone = studentTelephone;
     }
 
-    public String getPassword() {
-        return password;
+    public LocalDateTime getCreateTime() {
+        return createTime;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public void setCreateTime(LocalDateTime createTime) {
+        this.createTime = createTime;
+    }
+
+    public LocalDateTime getUpdateTime() {
+        return updateTime;
+    }
+
+    public void setUpdateTime(LocalDateTime updateTime) {
+        this.updateTime = updateTime;
     }
 }

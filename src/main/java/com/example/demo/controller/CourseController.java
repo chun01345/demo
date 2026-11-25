@@ -1,10 +1,11 @@
 package com.example.demo.controller;
 
+import com.example.demo.common.Code;
 import com.example.demo.common.Result;
-import com.example.demo.object.DTO.CourseSaveDTO;
-import com.example.demo.object.DTO.CourseUpdateDTO;
-import com.example.demo.object.VO.CourseVO;
-import com.example.demo.object.converter.converter;
+import com.example.demo.object.dto.CourseSaveDTO;
+import com.example.demo.object.dto.CourseUpdateDTO;
+import com.example.demo.object.vo.CourseVO;
+import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,27 +27,27 @@ public class CourseController {
     @GetMapping
     public Result<List<CourseVO>> findAll() {
         return new Result<>(Code.QUERY_OK, "查询成功",
-                converter.toCourseVOList(courseService.listAll()));
+                StudentandCourseConverter.toCourseVOList(courseService.listAll()));
     }
 
     @Operation(summary = "通过ID查询课程")
     @GetMapping("/{id}")
     public Result<CourseVO> getById(@PathVariable Long id) {
         return new Result<>(Code.QUERY_OK, "查询成功",
-                converter.toVO(courseService.getById(id)));
+                StudentandCourseConverter.toVO(courseService.getById(id)));
     }
 
     @Operation(summary = "保存课程")
     @PostMapping
     public Result<Void> save(@Valid @RequestBody CourseSaveDTO dto) {
-        courseService.save(converter.toEntity(dto));
+        courseService.save(StudentandCourseConverter.toEntity(dto));
         return new Result<>(Code.SAVE_OK, "保存成功");
     }
 
     @Operation(summary = "更新课程")
     @PutMapping
     public Result<Void> update(@Valid @RequestBody CourseUpdateDTO dto) {
-        courseService.update(converter.toEntity(dto));
+        courseService.update(StudentandCourseConverter.toEntity(dto));
         return new Result<>(Code.UPDATE_OK, "更新成功");
     }
 

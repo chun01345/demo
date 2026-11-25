@@ -1,7 +1,7 @@
 package com.example.demo.common;
 
 
-import com.example.demo.controller.Code;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.SystemException;
 import jakarta.validation.ConstraintViolation;
@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -55,7 +54,7 @@ public class ResultControllerAdvice {
     @ExceptionHandler(DataAccessException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> dataAccess(DataAccessException ex) {
-        log.error("数据库异常", ex);
+        log.warn("请求体解析失败: {}", ex.getMostSpecificCause().getMessage());
         return Result.fail(Code.SYSTEM_ERR, "数据库操作失败");
     }
 
@@ -75,7 +74,7 @@ public class ResultControllerAdvice {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> httpMessageNotReadable(HttpMessageNotReadableException ex) {
-        log.error("请求参数错误", ex);
+        log.warn("请求参数错误", ex);
         return Result.fail(400, "请求参数错误");
     }
 
@@ -89,6 +88,14 @@ public class ResultControllerAdvice {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Result<Void> notFound(NoResourceFoundException ex) {
         return Result.fail(404, "接口不存在");
+    }
+
+    // token 验签失败 / 类型不匹配（如用 access 换 token）
+    @ExceptionHandler(JWTVerificationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Result<Void> jwtInvalid(JWTVerificationException ex) {
+        log.warn("token 校验失败: {}", ex.getMessage());
+        return Result.fail(401, "token 无效");
     }
 
 }

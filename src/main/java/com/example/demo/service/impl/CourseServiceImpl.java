@@ -1,6 +1,6 @@
 package com.example.demo.service.impl;
 
-import com.example.demo.controller.Code;
+import com.example.demo.common.Code;
 import com.example.demo.entity.Course;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.mapper.CourseMapper;
@@ -20,11 +20,10 @@ public class CourseServiceImpl implements CourseService {
     private CourseMapper courseMapper;
 
     @Override
-    public boolean save(Course course) {
+    public void save(Course course) {
         if (courseMapper.save(course) == 0) {
             throw new BusinessException(Code.SAVE_ERR, "保存课程失败");
         }
-        return true;
     }
 
     @Override

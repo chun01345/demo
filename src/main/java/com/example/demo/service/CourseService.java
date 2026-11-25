@@ -6,7 +6,7 @@ import com.example.demo.entity.Course;
 import java.util.List;
 
 public interface CourseService {
-    boolean save(Course course);
+    void save(Course course);
 
     boolean delete(Long courseId);
 

@@ -144,7 +144,7 @@ java -jar target/*.jar
 
 接口通过 `@Tag`、`@Operation`、`@Schema` 注解生成文档，可在线调试。文档路径已在拦截器中放行，无需 token 即可打开。
 
-## 认证（JWT）
+## 认证与鉴权（JWT 双令牌）
 
 ### 1. 登录拿 token
 
@@ -160,14 +160,22 @@ Content-Type: application/json
   "code": 40001,
   "message": "登录成功",
   "data": {
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
-    "studentId": 1,
-    "studentName": "张三"
+    "tokenType": "Bearer",
+    "accessToken": "eyJhbGciOiJIUzI1NiJ9....",
+    "refreshToken": "eyJhbGciOiJIUzI1NiJ9....",
+    "expiresIn": 7200
   }
 }
 ```
 
-登录逻辑：按姓名查学生 → 校验密码（BCrypt，`BCrypt.checkpw`）→ 签发 HS256 JWT，`exp` 为 90 天。
+登录逻辑：按姓名查学生 → `BCrypt.checkpw` 校验密码 → 签发两个 HS256 JWT（`type` 分别为 `access` / `refresh`）。
+
+| 字段 | 说明 |
+| --- | --- |
+| accessToken | 调业务接口用，有效期 2 小时 |
+| refreshToken | 只能用来换新 access，有效期 7 天 |
+| tokenType | 固定 `Bearer`，前端拼 `Authorization: Bearer <accessToken>` |
+| expiresIn | access 剩余有效期（秒），前端据此提前刷新 |
 
 ### 2. 携带 token 访问
 
@@ -175,7 +183,7 @@ Content-Type: application/json
 
 ```http
 GET /students
-Authorization: Bearer <token>
+Authorization: Bearer <accessToken>
 ```
 
 为兼容旧调用，以下两种也支持：
@@ -189,7 +197,37 @@ token: <token>
 GET /students?token=<token>
 ```
 
-### 3. 拦截规则
+### 3. 刷新 access token
+
+access 过期时（401 `token 已过期`），用 refresh 换新的 access，不用重新登录：
+
+```http
+POST /students/refresh
+Content-Type: application/json
+
+{ "refreshToken": "<登录返回的 refreshToken>" }
+```
+
+```json
+{
+  "code": 200,
+  "message": "刷新成功",
+  "data": {
+    "tokenType": "Bearer",
+    "accessToken": "eyJhbGciOiJIUzI1NiJ9....",
+    "expiresIn": 7200
+  }
+}
+```
+
+两种误用都会被拒绝：
+
+| 错误用法 | 结果 |
+| --- | --- |
+| 用 access 调 `/students/refresh` | 401（`type` 不是 refresh） |
+| 用 refresh 调业务接口 | 401（`type` 不是 access） |
+
+### 4. 拦截规则
 
 `WebConfig` 中拦截 `/**`，放行以下路径：
 
@@ -197,6 +235,7 @@ GET /students?token=<token>
 | --- | --- |
 | `/students/login` | 登录 |
 | `/students/register` | 注册 |
+| `/students/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
 | `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html` | API 文档 |
 | `/error` | 错误转发 |
 
@@ -208,7 +247,7 @@ GET /students?token=<token>
 
 `OPTIONS` 预检请求直接放行，不会被拦截。
 
-### 4. token 校验失败提示
+### 5. token 校验失败提示
 
 | 情况 | message |
 | --- | --- |
@@ -220,7 +259,7 @@ GET /students?token=<token>
 
 ## 接口清单
 
-除「登录」「注册」外，其余接口都需要在请求头带 token。
+除「登录」「注册」「刷新」外，其余接口都需要 `Authorization: Bearer <accessToken>`。
 
 ### 登录与注册
 
@@ -228,6 +267,7 @@ GET /students?token=<token>
 | --- | --- | --- | --- |
 | POST | `/students/login` | 否 | 登录，入参 `LoginDTO` |
 | POST | `/students/register` | 否 | 注册，入参 `StudentSaveDTO`，密码 BCrypt 入库 |
+| POST | `/students/refresh` | 否 | 用 refreshToken 换新 accessToken |
 
 `LoginDTO` 字段：
 
@@ -385,12 +425,13 @@ registry.addMapping("/**")
 mvn test
 ```
 
-共 8 个用例：
+共 15 个用例：
 
 | 测试类 | 数量 | 内容 |
 | --- | --- | --- |
 | `DemoApplicationTests` | 1 | Spring 上下文加载 |
 | `StudentServiceTest` | 5 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在（断言抛 `BusinessException`） |
 | `SpringJwtTest` | 2 | 生成 JWT、验签并断言 payload |
+| `StudentApiTest` | 7 | 401 未授权、登录成功、登录失败、Bearer 查询、注册校验、refresh 不能调业务接口、refresh 换新 access |
 
 `StudentServiceTest` 连接真实数据库，`@Transactional` 自动回滚。运行前需保证 MySQL 已启动且 `demo_db` 已初始化。

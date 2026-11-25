@@ -2,12 +2,14 @@ package com.example.demo.service.impl;
 
 
 import com.example.demo.common.PageResult;
-import com.example.demo.controller.Code;
+import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
 import com.example.demo.exception.BusinessException;
-import com.example.demo.object.VO.StudentCourseVO;
+import com.example.demo.object.dto.StudentQueryDTO;
+import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.mapper.StudentMapper;
 import com.example.demo.service.StudentService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,10 @@ import cn.hutool.crypto.digest.BCrypt;
 
 import java.util.List;
 
+
+
+
+@Slf4j
 @Service
 @Transactional
 public class StudentServiceImpl implements StudentService {
@@ -36,13 +42,7 @@ public class StudentServiceImpl implements StudentService {
         }
         return true;
     }
-/*    @Override
-    public boolean update(Student student) {
-        if (studentMapper.update(student) == 0) {// 影响 0 行 = id 不存在
-            throw new BusinessException(Code.UPDATE_ERR, "要更新的学生不存在");
-        }
-        return true;
-    }*/
+
 
     @Override
     public boolean delete(int id) {
@@ -59,15 +59,17 @@ public class StudentServiceImpl implements StudentService {
         if (student == null) {
             throw new BusinessException(Code.QUERY_ERR, "学生不存在");
         }
+        log.info("查询学生name: {} id: {}", student.getStudentName(), student.getStudentId());
         return student;
     }
 
     @Override
     public List<Student> listAll() {
+        log.info("查询所有学生");
         return studentMapper.findAll();
     }
 
-    @Override
+    /*@Override
     public PageResult<Student> findByPage(int pageNum, int pageSize) {
         if (pageNum < 1) pageNum = 1;
         if (pageSize < 1) pageSize = 10;
@@ -75,6 +77,26 @@ public class StudentServiceImpl implements StudentService {
         long total = studentMapper.count();
         List<Student> list = studentMapper.findByPage((pageNum - 1) * pageSize, pageSize);
         return new PageResult<>(total, pageNum, pageSize, list);
+    }*/
+
+    @Override
+    public PageResult<Student> findByPage(StudentQueryDTO query) {
+        if (query == null) {
+            query = new StudentQueryDTO();
+        }
+        if (query.getPageNum() == null || query.getPageNum() < 1) {
+            query.setPageNum(1);
+        }
+        if (query.getPageSize() == null || query.getPageSize() < 1) {
+            query.setPageSize(10);
+        }
+        if (query.getPageSize() > 100) {
+            query.setPageSize(100);
+        }
+
+        long total = studentMapper.count(query);
+        List<Student> list = studentMapper.findByPage(query);
+        return new PageResult<>(total, query.getPageNum(), query.getPageSize(), list);
     }
 
 
@@ -87,6 +109,7 @@ public class StudentServiceImpl implements StudentService {
                 || StrUtil.isBlank(student.getStudentPassword())
                 || !student.getStudentPassword().startsWith("$2")
                 || !BCrypt.checkpw(password, student.getStudentPassword())) {
+            log.warn("学生登录失败 studentName={}", studentName);
             throw new BusinessException(Code.QUERY_ERR, "用户名或密码错误");
         }
         return student;
