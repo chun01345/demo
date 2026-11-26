@@ -68,13 +68,13 @@
             <version>5.8.48</version>
         </dependency>
 
-
-
+        <!--文件上传-->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+
     </dependencies>
 
     <build>

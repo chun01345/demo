@@ -34,3 +34,8 @@ mybatis:
 logging:
   level:
     com.example.demo.mapper: debug
+
+#文件大小
+logback:
+  rollingpolicy:
+    max-file-size: 5MB

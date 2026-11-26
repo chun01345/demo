@@ -22,5 +22,5 @@ public class RefreshTokenDTO {
     public void setRefreshToken(String refreshToken) {
         this.refreshToken = refreshToken;
     }
-    // getter/setter
+
 }
