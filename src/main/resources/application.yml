@@ -12,6 +12,12 @@ spring:
   jackson:
     time-zone: Asia/Shanghai
 
+#  文件上传大小限制
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
 #  服务器端口
 server:
   port: 8080
@@ -34,8 +40,12 @@ mybatis:
 logging:
   level:
     com.example.demo.mapper: debug
+  logback:
+    rollingpolicy:
+      max-file-size: 5MB
 
-#文件大小
-logback:
-  rollingpolicy:
-    max-file-size: 5MB
+
+#  文件上传目录（绝对路径，避免不同启动方式下相对路径不一致）
+file:
+  upload-dir: D:/uploads/demo
+

@@ -13,11 +13,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.io.IOException;
 
 
 @RestControllerAdvice
@@ -98,4 +103,22 @@ public class ResultControllerAdvice {
         return Result.fail(401, "token 无效");
     }
 
+
+
+
+    // 文件超过 spring.servlet.multipart.max-file-size
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> tooLarge(MaxUploadSizeExceededException ex) {
+        log.warn("文件超过大小限制", ex);
+        return Result.fail(400, "文件超过大小限制");
+    }
+
+    // 表单里没有 file 字段
+    @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> missingFile(Exception ex) {
+        log.warn("缺少文件参数 file", ex);
+        return Result.fail(400, "缺少文件参数 file");
+    }
 }
