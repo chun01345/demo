@@ -28,42 +28,36 @@ src/main/java/com/example/demo/
 │   ├── Phone.java                    自定义手机号校验注解（FIELD + PARAMETER）
 │   └── validation/PhoneValidator.java 校验器：11 位数字，13/14/15/17/18/19 开头
 ├── common/
-│   ├── Result.java                   统一响应体 {code, message, data}
+│   ├── Code.java                     响应码常量
+│   ├── Result.java                   统一响应体 {code, msg, data}
 │   ├── PageResult.java               分页结构 {total, page, size, totalPages, list}
 │   ├── ResultControllerAdvice.java   全局异常处理（异常 → HTTP 状态码 + 统一响应）
 │   ├── interceptors/JwtInterceptor.java  登录拦截器：校验 token，失败返回 401
 │   └── utils/JwtUtils.java           生成 / 校验 JWT
 ├── config/
 │   ├── SwaggerConfig.java            OpenAPI 文档信息
-│   └── WebConfig.java                注册拦截器与放行路径
+│   └── WebConfig.java                注册拦截器、全局 CORS、/uploads/** 静态映射
 ├── controller/
-│   ├── Code.java                     响应码常量
 │   ├── StudentController.java        学生接口 + 登录 + 注册（DTO 入参、VO 出参）
-│   └── CourseController.java         课程接口
+│   ├── CourseController.java         课程接口
+│   └── UploadPhotoController.java    图片上传接口（返回可访问 URL）
 ├── entity/
 │   ├── Student.java                  学生实体（与 student 表对应）
 │   └── Course.java                   课程实体（与 course 表对应）
-├── object/
-│   ├── DTO/
-│   │   ├── LoginDTO.java             登录入参（studentName、password）
-│   │   ├── StudentSaveDTO.java       新增 / 注册入参（含 password 与校验注解）
-│   │   ├── StudentUpdateDTO.java     修改入参（password 可选）
-│   │   ├── CourseSaveDTO.java        课程新增入参
-│   │   └── CourseUpdateDTO.java      课程修改入参
-│   ├── VO/
-│   │   ├── StudentVO.java            学生出参（不含密码）
-│   │   ├── StudentCourseVO.java      学生-课程-分数 查询结果
-│   │   └── CourseVO.java             课程出参
-│   └── converter/converter.java      DTO/VO 与 Entity 的转换
-├── exception/                        业务异常 / 系统异常
+├── exception/                        业务异常 / 参数异常 / 系统异常
 ├── mapper/                           StudentMapper、CourseMapper（接口）
-├── service/                          接口 + impl 实现（业务校验在 Service 层）
-└── CORS/Cors.java                    全局跨域配置
+├── object/
+│   ├── dto/                          登录、学生、课程的 Save/Update/Query DTO
+│   ├── vo/                           StudentVO、StudentCourseVO、CourseVO
+│   └── converter/StudentandCourseConverter.java   DTO/VO 与 Entity 的转换
+└── service/                          接口 + impl 实现（业务校验在 Service 层）
 
 src/main/resources/
-├── application.yml                   数据源 + MyBatis 配置
+├── application.yml                   数据源 + MyBatis + 上传目录配置
+├── logback.xml                       日志配置
 ├── mapper/StudentMapper.xml          学生 SQL（resultMap、分页、三表联查、登录查询）
 ├── mapper/CourseMapper.xml           课程 SQL
+├── static/cors-test.html             跨域 + JWT 验证页
 └── sql/                              建表与初始化脚本
 ```
 
@@ -109,18 +103,26 @@ spring:
     url: jdbc:mysql://127.0.0.1:3306/demo_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     password: 1234
+  servlet:
+    multipart:            # 文件上传大小限制，超限由全局异常处理器转成 400
+      max-file-size: 5MB
+      max-request-size: 10MB
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.example.demo.entity
   configuration:
     map-underscore-to-camel-case: true
+
+file:
+  upload-dir: ./uploads   # 相对项目根目录，启动时自动创建；换机器只改这一行
 ```
 
 - `serverTimezone=Asia/Shanghai` 解决时区问题
 - `type-aliases-package` 让 XML 里可以写 `Student`、`Course` 这种短别名
 - `map-underscore-to-camel-case` 负责 `create_time → createTime` 这类自动映射
 - `StudentCourseVO`、`CourseVO` 不在 `entity` 包下，XML 里使用全限定名
+- `file.upload-dir` 用相对路径，`uploads/` 已在 `.gitignore` 里；要放别处就写绝对路径，例如 `D:/uploads/demo`
 
 ## 运行
 
@@ -158,7 +160,7 @@ Content-Type: application/json
 ```json
 {
   "code": 40001,
-  "message": "登录成功",
+  "msg": "登录成功",
   "data": {
     "tokenType": "Bearer",
     "accessToken": "eyJhbGciOiJIUzI1NiJ9....",
@@ -211,7 +213,7 @@ Content-Type: application/json
 ```json
 {
   "code": 200,
-  "message": "刷新成功",
+  "msg": "刷新成功",
   "data": {
     "tokenType": "Bearer",
     "accessToken": "eyJhbGciOiJIUzI1NiJ9....",
@@ -237,19 +239,21 @@ Content-Type: application/json
 | `/students/register` | 注册 |
 | `/students/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
 | `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html` | API 文档 |
+| `/uploads/**` | 上传文件的静态访问（图片要能被 `<img>` 直接加载，故不拦） |
+| `/cors-test.html`、`/favicon.ico` | 跨域验证页与站点图标 |
 | `/error` | 错误转发 |
 
 其余请求都会经过 `JwtInterceptor` 校验，失败返回 **HTTP 401**：
 
 ```json
-{ "code": 401, "message": "未登录或 token 无效", "data": null }
+{ "code": 401, "msg": "未登录或 token 无效", "data": null }
 ```
 
 `OPTIONS` 预检请求直接放行，不会被拦截。
 
 ### 5. token 校验失败提示
 
-| 情况 | message |
+| 情况 | msg |
 | --- | --- |
 | 未携带 token / 无法解析 | 未登录或 token 无效 |
 | 签名错误、算法不匹配 | token 无效 |
@@ -312,12 +316,19 @@ Content-Type: application/json
 | PUT | `/course` | 修改，不存在返回「要更新的课程不存在」 |
 | DELETE | `/course/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
 
+### 文件上传
+
+| 方法 | 路径 | 需登录 | 说明 |
+| --- | --- | --- | --- |
+| POST | `/uploadPhoto` | 是 | 表单上传图片，字段名必须为 `file`，返回完整访问 URL |
+| GET | `/uploads/{fileName}` | 否 | 上传结果的静态访问入口（映射到 `file.upload-dir` 磁盘目录） |
+
 ## 统一响应
 
 所有接口返回同一结构：
 
 ```json
-{ "code": 20014, "message": "查询成功", "data": {} }
+{ "code": 20014, "msg": "查询成功", "data": {} }
 ```
 
 HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表达具体业务结果。
@@ -344,7 +355,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 失败示例：
 
 ```json
-{ "code": 400, "message": "手机号格式不正确", "data": null }
+{ "code": 400, "msg": "手机号格式不正确", "data": null }
 ```
 
 分页返回示例：
@@ -352,7 +363,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 ```json
 {
   "code": 20014,
-  "message": "查询成功",
+  "msg": "查询成功",
   "data": {
     "total": 11,
     "page": 2,
@@ -373,7 +384,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 
 ## 异常处理
 
-`ResultControllerAdvice` 统一转换为 `{code, message, data}`：
+`ResultControllerAdvice` 统一转换为 `{code, msg, data}`：
 
 | 异常 | HTTP | 说明 |
 | --- | --- | --- |
@@ -383,6 +394,10 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | `ConstraintViolationException` | 400 | 方法参数校验失败 |
 | `HttpMessageNotReadableException` | 400 | 请求体不是合法 JSON |
 | `MethodArgumentTypeMismatchException` | 400 | 路径 / 查询参数类型不对 |
+| `MaxUploadSizeExceededException` | 400 | 文件超过 `multipart.max-file-size` |
+| `MissingServletRequestPart` / `MissingServletRequestParameter` | 400 | 表单里没有 `file` 字段 |
+| `JWTVerificationException` | 401 | token 验签失败或类型不匹配 |
+| `NoResourceFoundException` | 404 | 接口 / 静态资源不存在 |
 | `DataAccessException` | 500 | 数据库异常，日志记录详细堆栈 |
 | `SystemException` / 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
 
@@ -390,12 +405,12 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 
 ## 跨域
 
-`CORS/Cors.java` 全局配置：
+`config/WebConfig.addCorsMappings` 全局配置：
 
 ```java
 registry.addMapping("/**")
         .allowedOrigins("http://127.0.0.1:5500")
-        .allowedMethods("*")
+        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
         .allowedHeaders("Content-Type", "Authorization", "token")
         .allowCredentials(true)
         .maxAge(3600);
@@ -420,13 +435,59 @@ registry.addMapping("/**")
 
 点「一键验证」，页面依次执行：登录拿 token → 带 token 请求 → 不带 token 请求（预期 401），日志里三步都显示 ✔ 即通过，控制台不应出现 CORS 报错。页面里每个请求都用 `credentials: 'include'` 发出，用来验证 `allowCredentials(true)` 是否生效。
 
+## 文件上传
+
+文件落在本地磁盘，对外通过静态资源映射提供访问地址流：
+
+```
+上传请求 → 校验（非空 / ≤5MB / 后缀白名单）→ UUID 重命名 → ${file.upload-dir}/xxx.png
+                                                              ↓
+                              GET http://localhost:8080/uploads/xxx.png ← /uploads/** 映射
+```
+
+- 目录由 `file.upload-dir` 指定，默认 `./uploads`（相对项目根目录），首次上传时自动创建；`uploads/` 已加入 `.gitignore`
+- 代码里会把该路径转成**绝对路径**再落盘：Servlet 的 `transferTo` 会把相对路径解析到临时目录，不转会存错地方
+- 文件名用 UUID 重命名，既避免覆盖旧文件，也不受原始文件名里的路径影响
+- 后缀白名单：`jpg` / `jpeg` / `png` / `gif`；大小上限 5MB（`multipart.max-file-size` 与 Service 里各校验一次）
+- 返回的 `data` 是完整 URL，可直接放进 `<img src>`（无需 token）
+
+命令行验证：
+
+```bash
+# 1. 登录拿 token
+curl -s -X POST http://localhost:8080/students/login \
+  -H "Content-Type: application/json" \
+  -d '{"studentName":"张三","password":"123456"}'
+
+# 2. 上传（-F 的字段名必须是 file）
+curl -s -X POST http://localhost:8080/uploadPhoto \
+  -H "Authorization: Bearer <accessToken>" \
+  -F "file=@D:/test.png"
+
+# 3. 访问返回的 URL
+curl -I http://localhost:8080/uploads/<返回的文件名>
+```
+
+成功响应：
+
+```json
+{ "code": 200, "msg": "上传成功", "data": "http://localhost:8080/uploads/9f3c....png" }
+```
+
+| 情况 | HTTP | msg |
+| --- | --- | --- |
+| 没有 `file` 字段 | 400 | 缺少文件参数 file |
+| 空文件 | 400 | 文件不能为空 |
+| 后缀不在白名单 | 400 | 只支持 jpg/jpeg/png/gif |
+| 超过 5MB | 400 | 文件不能超过 5MB / 文件超过大小限制 |
+
 ## 测试
 
 ```bash
 mvn test
 ```
 
-共 16 个用例：
+共 22 个用例：
 
 | 测试类 | 数量 | 内容 |
 | --- | --- | --- |
@@ -434,5 +495,7 @@ mvn test
 | `StudentServiceTest` | 5 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在（断言抛 `BusinessException`） |
 | `SpringJwtTest` | 2 | 生成 JWT、验签并断言 payload |
 | `StudentApiTest` | 8 | 401 未授权、登录成功、登录失败、Bearer 查询、注册校验、分页超限、refresh 不能调业务接口、refresh 换新 access |
+| `UploadPhotoTest` | 6 | 上传成功 + 落盘、后缀白名单、空文件、缺 file 字段、未带 token 401、返回的 `/uploads/**` 能访问 |
 
 `StudentServiceTest` 连接真实数据库，`@Transactional` 自动回滚。运行前需保证 MySQL 已启动且 `demo_db` 已初始化。
+`UploadPhotoTest` 把上传目录临时指向 `target/test-uploads`，不会污染项目根目录的 `uploads/`。
