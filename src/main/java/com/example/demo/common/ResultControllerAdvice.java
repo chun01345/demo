@@ -3,6 +3,7 @@ package com.example.demo.common;
 
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.example.demo.exception.BusinessException;
+import com.example.demo.exception.ParamException;
 import com.example.demo.exception.SystemException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -120,5 +121,11 @@ public class ResultControllerAdvice {
     public Result<Void> missingFile(Exception ex) {
         log.warn("缺少文件参数 file", ex);
         return Result.fail(400, "缺少文件参数 file");
+    }
+
+    @ExceptionHandler(ParamException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> param(ParamException ex) {
+        return Result.fail(ex.getCode(), ex.getMessage());
     }
 }

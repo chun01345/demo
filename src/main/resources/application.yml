@@ -47,5 +47,5 @@ logging:
 
 #  文件上传目录（绝对路径，避免不同启动方式下相对路径不一致）
 file:
-  upload-dir: D:/uploads/demo
+  upload-dir: C:\\Users\\xia\\ideaProject\\demo\\uploads
 

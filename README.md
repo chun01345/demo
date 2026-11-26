@@ -284,7 +284,7 @@ Content-Type: application/json
 | GET | `/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
 | PUT | `/students` | 修改，入参 `StudentUpdateDTO`（password 可选） |
 | DELETE | `/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
-| GET | `/students/page?pageNum=1&pageSize=10` | 分页查询 |
+| GET | `/students/page?pageNum=1&pageSize=10` | 分页查询，支持 `studentName`、`studentMajor`、`minAge`、`maxAge`，`pageSize` 上限 100 |
 | GET | `/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
 | GET | `/students/check-phone?phone=13800138000` | 方法参数校验演示 |
 
@@ -336,7 +336,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | 20011 / 20012 / 20013 / 20014 | 新增 / 删除 / 修改 / 查询成功 |
 | 20015 / 20016 / 20017 / 20018 | 新增 / 删除 / 修改 / 查询失败 |
 | 40001 | 登录成功 |
-| 400 | 参数校验 / 参数格式错误 |
+| 400 | 参数校验 / 参数格式错误 / 参数规则不通过 |
 | 401 | 未授权 |
 | 50001 | 数据库操作失败 |
 | 99999 | 未预期异常（兜底） |
@@ -378,6 +378,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | 异常 | HTTP | 说明 |
 | --- | --- | --- |
 | `BusinessException` | 400 | 业务规则不通过，携带业务码 |
+| `ParamException` | 400 | 参数规则不通过（如分页超出上限），携带业务码 |
 | `MethodArgumentNotValidException` | 400 | `@RequestBody` 校验失败 |
 | `ConstraintViolationException` | 400 | 方法参数校验失败 |
 | `HttpMessageNotReadableException` | 400 | 请求体不是合法 JSON |
@@ -385,7 +386,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 | `DataAccessException` | 500 | 数据库异常，日志记录详细堆栈 |
 | `SystemException` / 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
 
-业务校验放在 Service 层：更新/删除影响 0 行、按 ID 查不到、学号重复（`DuplicateKeyException`）都会抛 `BusinessException`。
+业务校验放在 Service 层：更新/删除影响 0 行、按 ID 查不到、学号重复（`DuplicateKeyException`）都会抛 `BusinessException`；分页条数超过 100、年龄区间非法这类**参数规则**会抛 `ParamException`，两者都由 `ResultControllerAdvice` 转成 400 + 统一响应。
 
 ## 跨域
 
@@ -425,13 +426,13 @@ registry.addMapping("/**")
 mvn test
 ```
 
-共 15 个用例：
+共 16 个用例：
 
 | 测试类 | 数量 | 内容 |
 | --- | --- | --- |
 | `DemoApplicationTests` | 1 | Spring 上下文加载 |
 | `StudentServiceTest` | 5 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在（断言抛 `BusinessException`） |
 | `SpringJwtTest` | 2 | 生成 JWT、验签并断言 payload |
-| `StudentApiTest` | 7 | 401 未授权、登录成功、登录失败、Bearer 查询、注册校验、refresh 不能调业务接口、refresh 换新 access |
+| `StudentApiTest` | 8 | 401 未授权、登录成功、登录失败、Bearer 查询、注册校验、分页超限、refresh 不能调业务接口、refresh 换新 access |
 
 `StudentServiceTest` 连接真实数据库，`@Transactional` 自动回滚。运行前需保证 MySQL 已启动且 `demo_db` 已初始化。

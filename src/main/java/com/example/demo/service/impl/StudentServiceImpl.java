@@ -5,6 +5,7 @@ import com.example.demo.common.PageResult;
 import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
 import com.example.demo.exception.BusinessException;
+import com.example.demo.exception.ParamException;
 import com.example.demo.object.dto.StudentQueryDTO;
 import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.mapper.StudentMapper;
@@ -91,7 +92,7 @@ public class StudentServiceImpl implements StudentService {
             query.setPageSize(10);
         }
         if (query.getPageSize() > 100) {
-            query.setPageSize(100);
+            throw new ParamException("每页最多 100 条");
         }
 
         long total = studentMapper.count(query);

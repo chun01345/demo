@@ -125,6 +125,16 @@ class StudentApiTest {
     }
 
     @Test
+    @DisplayName("分页参数超限：400 + 业务提示")
+    void pageSizeTooLarge() throws Exception {
+        mockMvc.perform(get("/students/page?pageSize=999")
+                        .header("Authorization", "Bearer " + token()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("每页最多 100 条"));
+    }
+
+    @Test
     @DisplayName("用 refresh token 换新 access token")
     void refreshOk() throws Exception {
         mockMvc.perform(post("/students/refresh")

@@ -15,7 +15,7 @@ public class Code {
     public static final int SYSTEM_ERR = 50001;
     public static final int BUSINESS_TIMEOUT_ERR = 60002;
     public static final int BUSINESS_ERR = 50002;
-
+    public static final int PARAM_ERR = 400;
     public static final int UNKNOW_ERR = 99999;
 
     public static final int LOGIN_OK = 40001;
