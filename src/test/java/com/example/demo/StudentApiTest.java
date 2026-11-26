@@ -112,7 +112,7 @@ class StudentApiTest {
                                 .getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
-                .andExpect(jsonPath("$.message").value("手机号格式不正确"));
+                .andExpect(jsonPath("$.msg").value("手机号格式不正确"));
     }
 
     @Test
@@ -131,7 +131,7 @@ class StudentApiTest {
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
-                .andExpect(jsonPath("$.message").value("每页最多 100 条"));
+                .andExpect(jsonPath("$.msg").value("每页最多 100 条"));
     }
 
     @Test

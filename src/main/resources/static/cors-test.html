@@ -80,7 +80,7 @@
         log('  ✔ 登录成功');
       } else {
         fail++;
-        log('  ✘ 登录失败：' + (login.json ? login.json.message : login.text));
+        log('  ✘ 登录失败：' + (login.json ? login.json.msg : login.text));
         return summary(pass, fail);
       }
     } catch (e) {

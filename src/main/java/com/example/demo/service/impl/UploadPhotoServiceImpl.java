@@ -1,10 +1,11 @@
 package com.example.demo.service.impl;
 
 import com.example.demo.common.Code;
-import com.example.demo.common.Result;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.SystemException;
 import com.example.demo.service.UploadPhotoService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,45 +17,19 @@ import java.nio.file.Paths;
 import java.util.Set;
 import java.util.UUID;
 
-
-/*@Service
-public class UploadPhotoServiceImpl implements UploadPhotoService {
-    @Override
-    public Result<String> uploadPhoto(MultipartFile file){
-        Integer code = 200;
-        String mes = "success";
-        String data = null;
-        //文件是否为空
-        if (file.isEmpty()) {
-            code = 500;
-            mes = "file is empty";
-        }else {
-            //获取文件名(上传文件的原始名字)
-            String originalFilename = file.getOriginalFilename();
-            //获取文件的后缀
-            String fileSuffix = originalFilename.substring(originalFilename.lastIndexOf("."));
-            //构造新的文件名字（保存到服务器使用的文件名）
-            String fileName = UUID.randomUUID().toString() + fileSuffix;
-
-            //TODO:实现异常处理
-            if (file == null || file.isEmpty()) {
-                throw new BusinessException(Code.SAVE_ERR, "文件不能为空");
-            }
-            if (file.getSize() > 5 * 1024 * 1024) {
-                throw new BusinessException(Code.SAVE_ERR, "文件不能超过 5MB");
-            }
-            //构造文件保存路径
-            String savePath = ResourceUtils.getURL("upload").getPath();
-            savePath =savePath+ File.separator+ fileName;
-            //上传文件
-            file.transferTo(new File(savePath));
-
-        }
-        return new Result(code, mes, data);
-    }*/
-
+/**
+ * 文件上传：校验（非空 / 大小 / 后缀白名单）→ UUID 重命名落盘 → 返回可访问的相对路径。
+ */
 @Service
 public class UploadPhotoServiceImpl implements UploadPhotoService {
+
+    private static final Logger log = LoggerFactory.getLogger(UploadPhotoServiceImpl.class);
+
+    /** 允许的图片后缀，其余一律拒绝 */
+    private static final Set<String> ALLOWED_SUFFIX = Set.of(".jpg", ".jpeg", ".png", ".gif");
+
+    /** 单文件上限，与 spring.servlet.multipart.max-file-size 保持一致 */
+    private static final long MAX_SIZE = 5 * 1024 * 1024L;
 
     @Value("${file.upload-dir}")
     private String uploadDir;
@@ -66,29 +41,32 @@ public class UploadPhotoServiceImpl implements UploadPhotoService {
             throw new BusinessException(Code.SAVE_ERR, "文件不能为空");
         }
         // 2. 大小
-        if (file.getSize() > 5 * 1024 * 1024) {
+        if (file.getSize() > MAX_SIZE) {
             throw new BusinessException(Code.SAVE_ERR, "文件不能超过 5MB");
         }
-        // 3. 文件名与后缀
+        // 3. 文件名与后缀白名单
         String original = file.getOriginalFilename();
         if (original == null || !original.contains(".")) {
             throw new BusinessException(Code.SAVE_ERR, "文件名不合法");
         }
         String suffix = original.substring(original.lastIndexOf('.')).toLowerCase();
-        if (!Set.of(".jpg", ".jpeg", ".png", ".gif").contains(suffix)) {
+        if (!ALLOWED_SUFFIX.contains(suffix)) {
             throw new BusinessException(Code.SAVE_ERR, "只支持 jpg/jpeg/png/gif");
         }
 
-        // 4. 落盘：IO 异常包装成系统异常，不要让 IOException 直接冒出去
+        // 4. 落盘：UUID 重命名，既不覆盖旧文件，也不受原始文件名里的路径影响
         String fileName = UUID.randomUUID().toString().replace("-", "") + suffix;
+        // 必须转绝对路径：Servlet 的 transferTo 会把相对路径解析到临时目录，而不是项目根目录
+        Path dir = Paths.get(uploadDir).toAbsolutePath().normalize();
         try {
-            Path dir = Paths.get(uploadDir);
             Files.createDirectories(dir);
             file.transferTo(dir.resolve(fileName).toFile());
         } catch (IOException e) {
+            log.error("文件保存失败 dir={}", dir, e);
             throw new SystemException(Code.SYSTEM_ERR, "文件保存失败", e);
         }
 
-        return "/uploads/" + fileName;   // 返回相对路径或完整 URL
+        // 5. 返回静态映射路径，由 WebConfig 的 /uploads/** 对外提供访问
+        return "/uploads/" + fileName;
     }
 }
