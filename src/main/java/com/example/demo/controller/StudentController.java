@@ -18,6 +18,7 @@ import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.service.StudentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,7 @@ public class StudentController {
     private StudentService studentService;
 
     @Operation(summary = "注册学生")
+    @SecurityRequirements
     @PostMapping("/register")
     public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
         studentService.register(StudentandCourseConverter.toEntity(dto));
@@ -97,6 +99,8 @@ public class StudentController {
         return new Result<>(Code.QUERY_OK, "查询成功", studentService.findCourses(id));
     }
 
+    @Operation(summary = "学生登录")
+    @SecurityRequirements
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
 
@@ -125,6 +129,7 @@ public class StudentController {
     }
 
     @Operation(summary = "刷新 access token")
+    @SecurityRequirements
     @PostMapping("/refresh")
     public Result<Map<String, Object>> refresh(@Valid @RequestBody RefreshTokenDTO dto) {
         DecodedJWT jwt = JwtUtils.verify(dto.getRefreshToken(), JwtUtils.TYPE_REFRESH);
