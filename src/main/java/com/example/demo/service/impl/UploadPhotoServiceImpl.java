@@ -36,7 +36,6 @@ public class UploadPhotoServiceImpl implements UploadPhotoService {
 
     @Override
     public String uploadPhoto(MultipartFile file) {
-        // 1. 先判 null，再判 empty（顺序不能反）
         if (file == null || file.isEmpty()) {
             throw new BusinessException(Code.SAVE_ERR, "文件不能为空");
         }
