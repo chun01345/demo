@@ -18,6 +18,23 @@ spring:
       max-file-size: 5MB
       max-request-size: 10MB
 
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: Redis@2026
+      database: 0
+      timeout: 3s                 # 命令执行超时
+      connect-timeout: 3s         # 建连超时
+      lettuce:
+        pool:
+          enabled: true           # Boot 4 新增的显式开关
+          max-active: 16
+          max-idle: 16
+          min-idle: 4
+          max-wait: 2s
+          time-between-eviction-runs: 30s
+
 #  服务器端口
 server:
   port: 8080
@@ -49,4 +66,7 @@ logging:
 #  需要放到别处就写绝对路径，例如 D:/uploads/demo
 file:
   upload-dir: ./uploads
+
+
+
 
