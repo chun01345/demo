@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.entity.Student;
 import com.example.demo.exception.BusinessException;
+import com.example.demo.object.vo.StudentDetailVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,5 +95,20 @@ class StudentServiceTest {
     @DisplayName("删除不存在的 ID：返回 false")
     void testDeleteNonExistent() {
         assertThrows(BusinessException.class, () -> studentService.delete(999999));
+    }
+
+    @Test
+    @DisplayName("学生详情：一对多带出所选课程")
+    void testDetailWithCourses() {
+        StudentDetailVO detail = studentService.getDetail(3);
+        assertNotNull(detail);
+        assertEquals("王五", detail.getStudentName());
+        assertEquals(2, detail.getCourses().size(), "id=3 应选了 2 门课");
+    }
+
+    @Test
+    @DisplayName("学生详情：不存在的 ID 抛业务异常")
+    void testDetailNotFound() {
+        assertThrows(BusinessException.class, () -> studentService.getDetail(999999));
     }
 }

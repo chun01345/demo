@@ -8,6 +8,7 @@ import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ParamException;
 import com.example.demo.object.dto.StudentQueryDTO;
 import com.example.demo.object.vo.StudentCourseVO;
+import com.example.demo.object.vo.StudentDetailVO;
 import com.example.demo.mapper.StudentMapper;
 import com.example.demo.service.StudentService;
 import lombok.extern.slf4j.Slf4j;
@@ -133,6 +134,16 @@ public class StudentServiceImpl implements StudentService {
     @Override
     public List<StudentCourseVO> findCourses(int studentId) {
         return studentMapper.findStudentCourses(studentId);
+    }
+
+
+    @Override
+    public StudentDetailVO getDetail(int studentId) {
+        StudentDetailVO detail = studentMapper.findDetailById(studentId);
+        if (detail == null) {
+            throw new BusinessException(Code.QUERY_ERR, "学生不存在");
+        }
+        return detail;
     }
 
 

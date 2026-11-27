@@ -3,6 +3,7 @@ package com.example.demo.mapper;
 
 import com.example.demo.entity.Student;
 import com.example.demo.object.vo.StudentCourseVO;
+import com.example.demo.object.vo.StudentDetailVO;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;import com.example.demo.object.dto.StudentQueryDTO;
@@ -20,6 +21,8 @@ public interface StudentMapper {
         List<Student> findAll();
 
         List<StudentCourseVO> findStudentCourses(int studentId);
+
+        StudentDetailVO findDetailById(@Param("studentId") int studentId);
 
         long count(StudentQueryDTO query);
 

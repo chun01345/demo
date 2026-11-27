@@ -94,6 +94,37 @@
         order by c.course_id
     </select>
 
+    <!-- 一对多嵌套映射：一个学生 + 所选课程列表（一条 join SQL，不用 N+1） -->
+    <resultMap id="StudentDetailMap" type="com.example.demo.object.vo.StudentDetailVO">
+        <id     property="studentId"        column="student_id"/>
+        <result property="studentSno"       column="student_sno"/>
+        <result property="studentName"      column="student_name"/>
+        <result property="studentAge"       column="student_age"/>
+        <result property="studentMajor"     column="student_major"/>
+        <result property="studentTelephone" column="student_telephone"/>
+
+        <!-- ofType：集合里每个元素的类型；notNullColumn：没选课时跳过 left join 产生的空行 -->
+        <collection property="courses"
+                    ofType="com.example.demo.object.vo.CourseItemVO"
+                    notNullColumn="course_id">
+            <id     property="courseId"      column="course_id"/>
+            <result property="courseName"    column="course_name"/>
+            <result property="courseTeacher" column="course_teacher"/>
+            <result property="score"         column="score"/>
+        </collection>
+    </resultMap>
+
+    <select id="findDetailById" resultMap="StudentDetailMap">
+        select s.student_id, s.student_sno, s.student_name, s.student_age,
+               s.student_major, s.student_telephone,
+               c.course_id, c.course_name, c.course_teacher, sc.score
+        from student s
+                 left join student_course sc on sc.student_id = s.student_id
+                 left join course c          on c.course_id    = sc.course_id
+        where s.student_id = #{studentId}
+        order by c.course_id
+    </select>
+
 
     <sql id="StudentWhere">
         <where>

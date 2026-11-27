@@ -13,6 +13,7 @@ import com.example.demo.object.dto.StudentQueryDTO;
 import com.example.demo.object.dto.StudentSaveDTO;
 import com.example.demo.object.dto.StudentUpdateDTO;
 import com.example.demo.object.vo.StudentCourseVO;
+import com.example.demo.object.vo.StudentDetailVO;
 import com.example.demo.object.vo.StudentVO;
 import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.service.StudentService;
@@ -97,6 +98,12 @@ public class StudentController {
     @GetMapping("/{id}/courses")
     public Result<List<StudentCourseVO>> courses(@PathVariable int id) {
         return new Result<>(Code.QUERY_OK, "查询成功", studentService.findCourses(id));
+    }
+
+    @Operation(summary = "学生详情（含选课列表）")
+    @GetMapping("/{id}/detail")
+    public Result<StudentDetailVO> detail(@PathVariable int id) {
+        return new Result<>(Code.QUERY_OK, "查询成功", studentService.getDetail(id));
     }
 
     @Operation(summary = "学生登录")

@@ -4,6 +4,7 @@ import com.example.demo.common.PageResult;
 import com.example.demo.entity.Student;
 import com.example.demo.object.dto.StudentQueryDTO;
 import com.example.demo.object.vo.StudentCourseVO;
+import com.example.demo.object.vo.StudentDetailVO;
 
 
 
@@ -23,6 +24,9 @@ public interface StudentService {
     PageResult<Student> findByPage(StudentQueryDTO query);;
 
     List<StudentCourseVO> findCourses(int studentId);
+
+    /** 学生详情：带所选课程列表（一对多嵌套映射） */
+    StudentDetailVO getDetail(int studentId);
 
     Student login(String studentName, String password);
 
