@@ -2,8 +2,6 @@ package com.example.demo.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import java.time.LocalDateTime;
-
 public class User {
     private Long id;
     private String username;
@@ -15,8 +13,6 @@ public class User {
     private String role;
     private Long studentId;
     private Integer status;
-    private LocalDateTime createTime;
-    private LocalDateTime updateTime;
 
     @Override
     public String toString() {
@@ -26,8 +22,6 @@ public class User {
                 ", role='" + role + '\'' +
                 ", studentId=" + studentId +
                 ", status=" + status +
-                ", createTime=" + createTime +
-                ", updateTime=" + updateTime +
                 '}';
     }
 
@@ -77,21 +71,5 @@ public class User {
 
     public void setStatus(Integer status) {
         this.status = status;
-    }
-
-    public LocalDateTime getCreateTime() {
-        return createTime;
-    }
-
-    public void setCreateTime(LocalDateTime createTime) {
-        this.createTime = createTime;
-    }
-
-    public LocalDateTime getUpdateTime() {
-        return updateTime;
-    }
-
-    public void setUpdateTime(LocalDateTime updateTime) {
-        this.updateTime = updateTime;
     }
 }

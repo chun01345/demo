@@ -8,9 +8,6 @@ create table `user` (
   role         varchar(20)  not null default 'STUDENT' comment 'STUDENT / ADMIN',
   student_id   bigint       default null comment '关联学生，管理员为空',
   status       tinyint      not null default 1 comment '1 正常 0 禁用',
-  create_time  datetime     not null default current_timestamp comment '创建时间',
-  update_time  datetime     not null default current_timestamp
-      on update current_timestamp comment '更新时间',
   primary key (id),
   unique key uk_username (username),
   unique key uk_student (student_id),
