@@ -4,6 +4,7 @@ import com.example.demo.common.interceptors.JwtInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -16,14 +17,13 @@ import java.nio.file.Paths;
 public class WebConfig implements WebMvcConfigurer {
 
     @Autowired
-    private JwtInterceptor jwtInterceptor;
-
+    private StringRedisTemplate stringRedisTemplate;
     @Value("${file.upload-dir}")
     private String uploadDir;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(jwtInterceptor)
+        registry.addInterceptor(new JwtInterceptor(stringRedisTemplate))
                 .addPathPatterns("/**")//配置拦截路径
                 .excludePathPatterns(
                         "/users/login","/users/register","/users/refresh",

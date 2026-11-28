@@ -38,24 +38,6 @@ public class UserController {
     private UserService userService;
 
 
-    private Map<String, Object> issueTokens(User user) {
-        Map<String, String> claims = new HashMap<>();
-        claims.put("userId", String.valueOf(user.getId()));
-        claims.put("role", user.getRole());
-        if (user.getStudentId() != null) {
-            claims.put("studentId", String.valueOf(user.getStudentId()));
-        }
-
-        String access  = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, ACCESS_TTL);
-        String refresh = JwtUtils.getToken(claims, JwtUtils.TYPE_REFRESH, REFRESH_TTL);
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("tokenType", "Bearer");
-        data.put("accessToken", access);
-        data.put("refreshToken", refresh);
-        data.put("expiresIn", (int) ACCESS_TTL);
-        return data;
-    }
     @Operation(summary = "登录")
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
@@ -112,5 +94,26 @@ public class UserController {
     public Result<Map<String, Object>> loginByCode(@Valid @RequestBody CodeLoginDTO dto) {
         User user = userService.loginByCode(dto.getPhone(), dto.getCode());
         return Result.ok("登录成功", issueTokens(user));
+    }
+
+
+
+    private Map<String, Object> issueTokens(User user) {
+        Map<String, String> claims = new HashMap<>();
+        claims.put("userId", String.valueOf(user.getId()));
+        claims.put("role", user.getRole());
+        if (user.getStudentId() != null) {
+            claims.put("studentId", String.valueOf(user.getStudentId()));
+        }
+
+        String access  = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, ACCESS_TTL);
+        String refresh = JwtUtils.getToken(claims, JwtUtils.TYPE_REFRESH, REFRESH_TTL);
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("tokenType", "Bearer");
+        data.put("accessToken", access);
+        data.put("refreshToken", refresh);
+        data.put("expiresIn", (int) ACCESS_TTL);
+        return data;
     }
 }

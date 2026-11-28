@@ -6,6 +6,9 @@ import com.example.demo.exception.BusinessException;
 import com.example.demo.mapper.CourseMapper;
 import com.example.demo.service.CourseService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +21,12 @@ public class CourseServiceImpl implements CourseService {
 
     @Autowired
     private CourseMapper courseMapper;
-
+    @Cacheable(cacheNames = "course:list", key = "'all'")
+    @Override
+    public List<Course> listAll() {
+        return courseMapper.findAll();
+    }
+    @CacheEvict(cacheNames = "course:list", key = "'all'")
     @Override
     public void save(Course course) {
         if (courseMapper.save(course) == 0) {
@@ -26,6 +34,10 @@ public class CourseServiceImpl implements CourseService {
         }
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "course:list", key = "'all'"),
+            @CacheEvict(cacheNames = "course:item", key = "#course.courseId")
+    })
     @Override
     public boolean update(Course course) {
         if (courseMapper.update(course) == 0) {
@@ -34,6 +46,10 @@ public class CourseServiceImpl implements CourseService {
         return true;
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "course:list", key = "'all'"),
+            @CacheEvict(cacheNames = "course:item", key = "#id")
+    })
     @Override
     public boolean delete(Long id) {
         int rows;
@@ -49,6 +65,7 @@ public class CourseServiceImpl implements CourseService {
         return true;
     }
 
+    @Cacheable(cacheNames = "course:item", key = "#id")
     @Override
     public Course getById(Long id) {
         Course course = courseMapper.findById(id);
@@ -58,8 +75,5 @@ public class CourseServiceImpl implements CourseService {
         return course;
     }
 
-    @Override
-    public List<Course> listAll() {
-        return courseMapper.findAll();
-    }
+
 }

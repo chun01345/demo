@@ -301,6 +301,61 @@ Content-Type: application/json
 
 > 手机号到账号的映射靠 `student.student_telephone`（已加唯一索引 `uk_phone`）；初始数据为 `13800000001` ~ `13800000011`，对应学号 `2024001` ~ `2024011`。
 
+## 缓存（Spring Cache + Redis）
+
+课程数据读多写少，用 Spring Cache 注解 + Redis 做缓存，业务代码只加注解。
+
+### 1. 配置
+
+- `pom.xml` 引入 `spring-boot-starter-cache`
+- `config/CacheConfig` 上 `@EnableCaching`，并定义 `RedisCacheManager`
+- 值用 JSON 序列化（Boot 4 是 Jackson 3，选 `GenericJacksonJsonRedisSerializer`）
+- key 前缀 `demo:cache:`，列表 10 分钟、详情 30 分钟
+- **`immediateWrites(true)`**：Spring Data Redis 4 默认异步写缓存，不设这一项 `@CacheEvict` 只会入队、不会立刻发 `DEL`，会出现“更新后仍读到旧缓存”
+
+### 2. 注解
+
+| 方法 | 注解 | 效果 |
+| --- | --- | --- |
+| `listAll()` | `@Cacheable(cacheNames="course:list", key="'all'")` | 课程列表缓存 10 分钟 |
+| `getById(id)` | `@Cacheable(cacheNames="course:item", key="#id")` | 单个课程缓存 30 分钟 |
+| `save(course)` | `@CacheEvict(cacheNames="course:list", key="'all'")` | 新增后清空列表缓存 |
+| `update(course)` | `@Caching(evict = {列表, 详情 #course.courseId})` | 更新后清列表 + 对应详情 |
+| `delete(id)` | `@Caching(evict = {列表, 详情 #id})` | 删除后清列表 + 对应详情 |
+
+Redis 里的 key：
+
+```
+demo:cache:course:list::all
+demo:cache:course:item::1
+```
+
+### 3. 验证
+
+```bash
+# 第一次查列表：日志出现 SQL
+curl -s http://127.0.0.1:8080/course -H "Authorization: Bearer <accessToken>"
+# 第二次：没有 SQL，直接命中缓存
+```
+
+```bash
+redis-cli -a Redis@2026
+keys demo:cache:*
+ttl demo:cache:course:list::all
+
+# 调一次更新接口后，keys 应为空；下次查询重新查库并回填
+```
+
+实测结果：首次查询 1 条 SQL，第二次 0 条；更新后缓存被清空，下一次查询重新产生 SQL。
+
+### 4. 注意
+
+- **自调用不生效**：同类里 `this.getById()` 不经过代理，注解失效
+- **序列化**：Boot 4 用 `GenericJacksonJsonRedisSerializer`；Boot 3 要用 `GenericJackson2JsonRedisSerializer`
+- **一致性**：先更新数据库，再删缓存；不要反过来
+- **Redis 必须先启动**：缓存接口依赖 Redis，没启动时查询会报连接失败；验证码登录也依赖它
+- 缓存异常默认会抛出，如果希望“缓存挂了也不影响查库”，需要自定义 `CacheErrorHandler`
+
 ## 接口清单
 
 除「登录」「注册」「刷新」外，其余接口都需要 `Authorization: Bearer <accessToken>`。
