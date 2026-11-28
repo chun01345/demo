@@ -20,11 +20,6 @@ public class StudentSaveDTO {
     @Size(max = 50, message = "姓名长度不能超过 50")
     private String studentName;
 
-    @Schema(description = "密码", example = "123456")
-    @NotBlank(message = "密码不能为空")
-    @Size(min = 6, max = 20, message = "密码长度必须在 6~20 位之间")
-    private String password;
-
     @Schema(description = "年龄", example = "18")
     @NotNull(message = "年龄不能为空")
     @Min(value = 1, message = "年龄必须大于 0")
@@ -101,13 +96,5 @@ public class StudentSaveDTO {
 
     public void setStudentTelephone(String studentTelephone) {
         this.studentTelephone = studentTelephone;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 }

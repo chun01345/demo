@@ -11,13 +11,12 @@ import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
 import com.example.demo.mapper.StudentMapper;
 import com.example.demo.service.StudentService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.crypto.digest.BCrypt;
 
 import java.util.List;
 
@@ -32,13 +31,19 @@ public class StudentServiceImpl implements StudentService {
     private StudentMapper studentMapper;
 
 
+
+
+    @Override
+    public boolean register(Student student) {
+        try {
+            return studentMapper.register(student) > 0;
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(Code.SAVE_ERR, "学号已存在");
+        }
+    }
+
     @Override
     public boolean update(Student student) {
-        if (StrUtil.isNotBlank(student.getStudentPassword())) {
-            student.setStudentPassword(BCrypt.hashpw(student.getStudentPassword(), BCrypt.gensalt()));
-        } else {
-            student.setStudentPassword(null);      // 触发 XML 里的 <if> 跳过
-        }
         if (studentMapper.update(student) == 0) {
             throw new BusinessException(Code.UPDATE_ERR, "要更新的学生不存在");
         }
@@ -103,30 +108,7 @@ public class StudentServiceImpl implements StudentService {
 
 
 
-    @Override
-    public Student login(String studentName, String password) {
-        Student student = studentMapper.findByName(studentName);
-        // 密码是 BCrypt 哈希，不能直接和明文比；库里若还是明文则直接判失败
-        if (student == null
-                || StrUtil.isBlank(student.getStudentPassword())
-                || !student.getStudentPassword().startsWith("$2")
-                || !BCrypt.checkpw(password, student.getStudentPassword())) {
-            log.warn("学生登录失败 studentName={}", studentName);
-            throw new BusinessException(Code.QUERY_ERR, "用户名或密码错误");
-        }
-        return student;
-    }
 
-
-    @Override
-    public boolean register(Student student) {
-        student.setStudentPassword(BCrypt.hashpw(student.getStudentPassword(), BCrypt.gensalt()));
-        try {
-            return studentMapper.register(student) > 0;
-        } catch (DuplicateKeyException e) {
-            throw new BusinessException(Code.SAVE_ERR, "学号已存在");
-        }
-    }
 
 
 

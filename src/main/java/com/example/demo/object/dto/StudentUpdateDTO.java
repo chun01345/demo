@@ -25,10 +25,6 @@ public class StudentUpdateDTO {
     @Phone
     private String studentTelephone;
 
-    // 密码可选：不传就表示"不改密码"
-    @Size(min = 6, max = 20, message = "密码长度必须在 6~20 位之间")
-    private String password;
-
     public Long getStudentId() {
         return studentId;
     }
@@ -85,14 +81,6 @@ public class StudentUpdateDTO {
         this.studentTelephone = studentTelephone;
     }
 
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
     @Override
     public String toString() {
         return "StudentUpdateDTO{" +
@@ -103,7 +91,6 @@ public class StudentUpdateDTO {
                 ", studentMajor='" + studentMajor + '\'' +
                 ", studentEnrollDate=" + studentEnrollDate +
                 ", studentTelephone='" + studentTelephone + '\'' +
-                ", password='" + password + '\'' +
                 '}';
     }
 }

@@ -14,7 +14,7 @@
 </p>
 
 <p>
-  姓名 <input id="name" value="张三" size="10">
+  登录名 <input id="name" value="2024001" size="10">
   密码 <input id="pwd" value="123456" size="10">
   <button id="btn">一键验证</button>
 </p>
@@ -66,11 +66,11 @@
     log('[1] 登录拿 token');
     var token = null;
     try {
-      var login = await call('/students/login', {
+      var login = await call('/users/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          studentName: document.getElementById('name').value.trim(),
+          userName: document.getElementById('name').value.trim(),
           password: document.getElementById('pwd').value
         })
       });

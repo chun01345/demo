@@ -11,7 +11,6 @@
         <result property="studentAge"        column="student_age"/>
         <result property="studentMajor"      column="student_major"/>
         <result property="studentTelephone" column="student_telephone"/>
-        <result property="studentPassword"  column="student_password"/>
         <result property="studentEnrollDate" column="enroll_date"/>
         <result property="createTime" column="create_time"/>
         <result property="updateTime" column="update_time"/>
@@ -20,8 +19,8 @@
 
     <insert id="register" useGeneratedKeys="true" keyProperty="studentId">
         insert into student (student_sno, student_name, student_age, student_major,
-                             enroll_date, student_telephone,student_password)
-        values (#{studentSno}, #{studentName}, #{studentAge}, #{studentMajor}, #{studentEnrollDate}, #{studentTelephone},#{studentPassword})
+                             enroll_date, student_telephone)
+        values (#{studentSno}, #{studentName}, #{studentAge}, #{studentMajor}, #{studentEnrollDate}, #{studentTelephone})
     </insert>
 
     <update id="update">
@@ -44,9 +43,6 @@
             </if>
             <if test="studentTelephone != null and studentTelephone != ''">
             student_telephone = #{studentTelephone},
-            </if>
-            <if test="studentPassword != null and studentPassword != ''">
-                student_password = #{studentPassword},
             </if>
         </set>
         where student_id = #{studentId}
@@ -154,10 +150,5 @@
         <include refid="StudentWhere"/>
         order by student_id
         limit #{pageSize} offset #{offset}
-    </select>
-
-    <select id="findByName" resultMap="StudentMap">
-        SELECT <include refid="Base_StudentColumns"/>,student_password
-            FROM student WHERE student_name = #{studentName}
     </select>
 </mapper>

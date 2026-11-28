@@ -18,11 +18,10 @@ public final class StudentandCourseConverter {
 
     // ==================== 学生 ====================
 
-    public static Student toEntity(StudentSaveDTO dto) {
+    public static Student toEntity(RegisterDTO dto) {
         Student s = new Student();
         s.setStudentSno(dto.getStudentSno());
         s.setStudentName(dto.getStudentName());
-        s.setStudentPassword(dto.getPassword());
         s.setStudentAge(dto.getStudentAge());
         s.setStudentMajor(dto.getStudentMajor());
         s.setStudentEnrollDate(dto.getStudentEnrollDate());
@@ -35,8 +34,6 @@ public final class StudentandCourseConverter {
         s.setStudentId(dto.getStudentId());
         s.setStudentSno(dto.getStudentSno());
         s.setStudentName(dto.getStudentName());
-        // 修改时密码可以为空：为空表示不改密码，Service 会跳过
-        s.setStudentPassword(dto.getPassword());
         s.setStudentAge(dto.getStudentAge());
         s.setStudentMajor(dto.getStudentMajor());
         s.setStudentEnrollDate(dto.getStudentEnrollDate());

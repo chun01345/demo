@@ -46,8 +46,9 @@ class StudentApiTest {
 
     private Map<String, String> claims() {
         Map<String, String> payload = new HashMap<>();
+        payload.put("userId", "2");
+        payload.put("role", "STUDENT");
         payload.put("studentId", "1");
-        payload.put("studentName", "张三");
         return payload;
     }
 
@@ -70,9 +71,9 @@ class StudentApiTest {
     @Test
     @DisplayName("登录成功：40001 + token")
     void loginOk() throws Exception {
-        mockMvc.perform(post("/students/login")
+        mockMvc.perform(post("/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentName\":\"张三\",\"password\":\"123456\"}"
+                        .content("{\"userName\":\"2024001\",\"password\":\"123456\"}"
                                 .getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(40001))
@@ -83,9 +84,9 @@ class StudentApiTest {
     @Test
     @DisplayName("登录失败：密码错误 400")
     void loginFail() throws Exception {
-        mockMvc.perform(post("/students/login")
+        mockMvc.perform(post("/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentName\":\"张三\",\"password\":\"wrong\"}"
+                        .content("{\"userName\":\"2024001\",\"password\":\"wrong\"}"
                                 .getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(20018));
@@ -104,7 +105,7 @@ class StudentApiTest {
     @Test
     @DisplayName("注册手机号非法：400 + 字段提示")
     void registerInvalid() throws Exception {
-        mockMvc.perform(post("/students/register")
+        mockMvc.perform(post("/users/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"studentSno\":\"T9999\",\"studentName\":\"x\","
                                 + "\"password\":\"123456\",\"studentAge\":20,"
@@ -137,7 +138,7 @@ class StudentApiTest {
     @Test
     @DisplayName("用 refresh token 换新 access token")
     void refreshOk() throws Exception {
-        mockMvc.perform(post("/students/refresh")
+        mockMvc.perform(post("/users/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"refreshToken\":\"" + refreshToken() + "\"}")
                                 .getBytes(StandardCharsets.UTF_8)))

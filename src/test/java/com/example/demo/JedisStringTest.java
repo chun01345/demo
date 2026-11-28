@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import com.example.demo.entity.Course;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +10,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 
+@Disabled("需要本地 Redis 服务，默认不参与构建；联调时手动去掉 @Disabled")
 @SpringBootTest
 class JedisStringTest {
 

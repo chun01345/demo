@@ -43,13 +43,7 @@ public class StudentController {
     @Autowired
     private StudentService studentService;
 
-    @Operation(summary = "注册学生")
-    @SecurityRequirements
-    @PostMapping("/register")
-    public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
-        studentService.register(StudentandCourseConverter.toEntity(dto));
-        return new Result<>(Code.SAVE_OK, "保存成功");
-    }
+
 
     @Operation(summary = "更新学生")
     @PutMapping
@@ -106,54 +100,5 @@ public class StudentController {
         return new Result<>(Code.QUERY_OK, "查询成功", studentService.getDetail(id));
     }
 
-    @Operation(summary = "学生登录")
-    @SecurityRequirements
-    @PostMapping("/login")
-    public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
 
-        Student student = studentService.login(dto.getStudentName(), dto.getPassword());
-
-        // 1. 只放身份信息，给 JWT 用
-        Map<String, String> claims = new HashMap<>();
-        claims.put("studentId", String.valueOf(student.getStudentId()));
-        claims.put("studentName", student.getStudentName());
-
-        // 2. 签两个 token
-        String access  = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, 2 * 3600L);
-        String refresh = JwtUtils.getToken(claims, JwtUtils.TYPE_REFRESH, 7 * 24 * 3600L);
-
-        // 3. 返回给前端的数据
-        Map<String, Object> data = new HashMap<>();
-        data.put("tokenType", "Bearer");
-        data.put("accessToken", access);
-        data.put("refreshToken", refresh);
-        data.put("expiresIn", 2 * 3600);
-
-        log.info("学生登录成功 studentId={} studentName={}",
-                student.getStudentId(), student.getStudentName());
-
-        return new Result<>(Code.LOGIN_OK, "登录成功", data);
-    }
-
-    @Operation(summary = "刷新 access token")
-    @SecurityRequirements
-    @PostMapping("/refresh")
-    public Result<Map<String, Object>> refresh(@Valid @RequestBody RefreshTokenDTO dto) {
-        DecodedJWT jwt = JwtUtils.verify(dto.getRefreshToken(), JwtUtils.TYPE_REFRESH);
-
-        Map<String, String> claims = new HashMap<>();
-        claims.put("studentId", jwt.getClaim("studentId").asString());
-        String studentName = jwt.getClaim("studentName").asString();
-        if (studentName != null) {
-            claims.put("studentName", studentName);
-        }
-
-        String access = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, 2 * 3600L);
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("tokenType", "Bearer");
-        data.put("accessToken", access);
-        data.put("expiresIn", 2 * 3600);
-        return new Result<>(200, "刷新成功", data);
-    }
 }

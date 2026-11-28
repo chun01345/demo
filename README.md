@@ -63,11 +63,12 @@ src/main/resources/
 
 ## 数据库
 
-库名 `demo_db`，三张表：
+库名 `demo_db`，四张表：
 
 | 表 | 说明 |
 | --- | --- |
-| `student` | 学生（`student_id` 主键，`uk_sno` 学号唯一，`student_password` 存 BCrypt 哈希） |
+| `student` | 学生数据（`student_id` 主键，`uk_sno` 学号唯一，不存密码） |
+| `user` | 登录账号（`id` 主键，`uk_username` 登录名唯一，`uk_student` 关联学生，`password` 存 BCrypt 哈希） |
 | `course` | 课程（`course_id` 主键） |
 | `student_course` | 学生选课中间表（`uk_sc(student_id, course_id)` 联合唯一，两个外键） |
 
@@ -86,6 +87,7 @@ drop table if exists student_course;
 -- 2. 依次执行
 source src/main/resources/sql/course.sql;
 source src/main/resources/sql/student.sql;
+source src/main/resources/sql/user.sql;
 source src/main/resources/sql/student_course.sql;
 ```
 
@@ -151,10 +153,10 @@ java -jar target/*.jar
 ### 1. 登录拿 token
 
 ```http
-POST /students/login
+POST /users/login
 Content-Type: application/json
 
-{ "studentName": "张三", "password": "123456" }
+{ "userName": "2024001", "password": "123456" }
 ```
 
 ```json
@@ -170,7 +172,7 @@ Content-Type: application/json
 }
 ```
 
-登录逻辑：按姓名查学生 → `BCrypt.checkpw` 校验密码 → 签发两个 HS256 JWT（`type` 分别为 `access` / `refresh`）。
+登录逻辑：按登录名查 `user` 表 → `BCrypt.checkpw` 校验密码 → 检查账号状态 → 签发两个 HS256 JWT（`type` 分别为 `access` / `refresh`）。
 
 | 字段 | 说明 |
 | --- | --- |
@@ -204,7 +206,7 @@ GET /students?token=<token>
 access 过期时（401 `token 已过期`），用 refresh 换新的 access，不用重新登录：
 
 ```http
-POST /students/refresh
+POST /users/refresh
 Content-Type: application/json
 
 { "refreshToken": "<登录返回的 refreshToken>" }
@@ -226,7 +228,7 @@ Content-Type: application/json
 
 | 错误用法 | 结果 |
 | --- | --- |
-| 用 access 调 `/students/refresh` | 401（`type` 不是 refresh） |
+| 用 access 调 `/users/refresh` | 401（`type` 不是 refresh） |
 | 用 refresh 调业务接口 | 401（`type` 不是 access） |
 
 ### 4. 拦截规则
@@ -235,9 +237,9 @@ Content-Type: application/json
 
 | 放行路径 | 说明 |
 | --- | --- |
-| `/students/login` | 登录 |
-| `/students/register` | 注册 |
-| `/students/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
+| `/users/login` | 登录 |
+| `/users/register` | 注册 |
+| `/users/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
 | `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html` | API 文档 |
 | `/uploads/**` | 上传文件的静态访问（图片要能被 `<img>` 直接加载，故不拦） |
 | `/cors-test.html`、`/favicon.ico` | 跨域验证页与站点图标 |
@@ -269,15 +271,15 @@ Content-Type: application/json
 
 | 方法 | 路径 | 需登录 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/students/login` | 否 | 登录，入参 `LoginDTO` |
-| POST | `/students/register` | 否 | 注册，入参 `StudentSaveDTO`，密码 BCrypt 入库 |
-| POST | `/students/refresh` | 否 | 用 refreshToken 换新 accessToken |
+| POST | `/users/login` | 否 | 登录，入参 `LoginDTO` |
+| POST | `/users/register` | 否 | 注册，入参 `RegisterDTO`，同时创建学生与账号 |
+| POST | `/users/refresh` | 否 | 用 refreshToken 换新 accessToken |
 
 `LoginDTO` 字段：
 
 | 字段 | 类型 | 必填 | 校验 |
 | --- | --- | --- | --- |
-| studentName | String | 是 | 非空 |
+| userName | String | 是 | 非空 |
 | password | String | 是 | 非空 |
 
 ### 学生
@@ -286,19 +288,18 @@ Content-Type: application/json
 | --- | --- | --- |
 | GET | `/students` | 学生列表，返回 `StudentVO` 数组 |
 | GET | `/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
-| PUT | `/students` | 修改，入参 `StudentUpdateDTO`（password 可选） |
+| PUT | `/students` | 修改，入参 `StudentUpdateDTO` |
 | DELETE | `/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
 | GET | `/students/page?pageNum=1&pageSize=10` | 分页查询，支持 `studentName`、`studentMajor`、`minAge`、`maxAge`，`pageSize` 上限 100 |
 | GET | `/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
 | GET | `/students/check-phone?phone=13800138000` | 方法参数校验演示 |
 
-`StudentSaveDTO` 字段（注册 / 新增）：
+`StudentSaveDTO` 字段（后台新增学生）：
 
 | 字段 | 类型 | 必填 | 校验 |
 | --- | --- | --- | --- |
 | studentSno | String | 是 | 非空，≤20 字符 |
 | studentName | String | 是 | 非空，≤50 字符 |
-| password | String | 是 | 非空，6~20 位 |
 | studentAge | Integer | 是 | 1 ~ 150 |
 | studentMajor | String | 否 | ≤50 字符 |
 | studentEnrollDate | String | 否 | `yyyy-MM-dd` |
@@ -455,9 +456,9 @@ registry.addMapping("/**")
 
 ```bash
 # 1. 登录拿 token
-curl -s -X POST http://localhost:8080/students/login \
+curl -s -X POST http://localhost:8080/users/login \
   -H "Content-Type: application/json" \
-  -d '{"studentName":"张三","password":"123456"}'
+  -d '{"userName":"2024001","password":"123456"}'
 
 # 2. 上传（-F 的字段名必须是 file）
 curl -s -X POST http://localhost:8080/uploadPhoto \
@@ -487,12 +488,13 @@ curl -I http://localhost:8080/uploads/<返回的文件名>
 mvn test
 ```
 
-共 22 个用例：
+共 30 个用例（其中 3 个 Redis 学习用例默认 `@Disabled`，需本地 Redis 时手动开启）：
 
 | 测试类 | 数量 | 内容 |
 | --- | --- | --- |
 | `DemoApplicationTests` | 1 | Spring 上下文加载 |
-| `StudentServiceTest` | 5 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在（断言抛 `BusinessException`） |
+| `StudentServiceTest` | 7 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在、详情（一对多）、详情不存在 |
+| `UserServiceTest` | 3 | 登录成功、密码错误抛异常、注册后登录 |
 | `SpringJwtTest` | 2 | 生成 JWT、验签并断言 payload |
 | `StudentApiTest` | 8 | 401 未授权、登录成功、登录失败、Bearer 查询、注册校验、分页超限、refresh 不能调业务接口、refresh 换新 access |
 | `UploadPhotoTest` | 6 | 上传成功 + 落盘、后缀白名单、空文件、缺 file 字段、未带 token 401、返回的 `/uploads/**` 能访问 |

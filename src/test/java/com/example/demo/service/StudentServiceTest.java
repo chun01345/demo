@@ -47,7 +47,6 @@ class StudentServiceTest {
         Student s = new Student();
         s.setStudentSno("TEST999");
         s.setStudentName("测试同学");
-        s.setStudentPassword("123456");
         s.setStudentAge(20);
         s.setStudentMajor("测试专业");
         s.setStudentEnrollDate(LocalDate.of(2024, 9, 1));

@@ -12,6 +12,8 @@ import java.util.List;
 
 public interface StudentService {
 
+    /** 新增学生（仅学生数据，账号由 UserService 创建） */
+    boolean register(Student student);
 
     boolean delete(int studentId);
 
@@ -28,9 +30,7 @@ public interface StudentService {
     /** 学生详情：带所选课程列表（一对多嵌套映射） */
     StudentDetailVO getDetail(int studentId);
 
-    Student login(String studentName, String password);
 
-    boolean register(Student student);
 
 }
 //服务类接口

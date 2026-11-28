@@ -24,13 +24,12 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
-
-                .addPathPatterns("/**")
+                .addPathPatterns("/**")//配置拦截路径
                 .excludePathPatterns(
-                        "/students/login","/students/register","/students/refresh",
-                        "/uploads/**",
-                        "/cors-test.html", "/favicon.ico",
-                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");
+                        "/users/login","/users/register","/users/refresh",//排除登录
+                        "/uploads/**",//排除上传文件
+                        "/cors-test.html", "/favicon.ico",//排除跨域测试文件
+                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");//排除swagger
     }
 
     //處理跨域請求

@@ -21,7 +21,7 @@ public class JwtInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;// 允许跨域请求
-
+        //忽略大小写
         String token = resolveToken(request);// 获取 token
         try {
             JwtUtils.verify(token, JwtUtils.TYPE_ACCESS);

@@ -28,7 +28,5 @@ public interface StudentMapper {
 
         List<Student> findByPage(StudentQueryDTO query);
 
-        Student findByName(@Param("studentName") String studentName);
-
         int register(Student student);
 }

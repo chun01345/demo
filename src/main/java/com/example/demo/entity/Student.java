@@ -16,10 +16,6 @@ public class Student {
     @Schema(description = "姓名", example = "张三")
     private String studentName;
 
-    @JsonIgnore
-    @Schema(description = "学生密码",example = "123456")
-    private String studentPassword;
-
     @Schema(description = "年龄", example = "18")
     private Integer studentAge;
     @Schema(description = "专业", example = "计算机科学")
@@ -41,14 +37,6 @@ public class Student {
     private LocalDateTime updateTime;
 
     public Student() {
-    }
-
-    public String getStudentPassword() {
-        return studentPassword;
-    }
-
-    public void setStudentPassword(String studentPassword) {
-        this.studentPassword = studentPassword;
     }
 
     public Long getStudentId() {
