@@ -67,7 +67,7 @@ src/main/resources/
 
 | 表 | 说明 |
 | --- | --- |
-| `student` | 学生数据（`student_id` 主键，`uk_sno` 学号唯一，不存密码） |
+| `student` | 学生数据（`student_id` 主键，`uk_sno` 学号唯一，`uk_phone` 手机号唯一，不存密码） |
 | `user` | 登录账号（`id` 主键，`uk_username` 登录名唯一，`uk_student` 关联学生，`password` 存 BCrypt 哈希） |
 | `course` | 课程（`course_id` 主键） |
 | `student_course` | 学生选课中间表（`uk_sc(student_id, course_id)` 联合唯一，两个外键） |
@@ -263,6 +263,44 @@ Content-Type: application/json
 
 > 密钥当前写在 `JwtUtils.SECRET`，生产环境应改为配置项并定期更换。
 
+### 6. 验证码登录（Redis）
+
+需要本地 Redis（`application.yml` 里 `spring.data.redis` 已配置）。流程分两步：
+
+**第一步：发送验证码**
+
+```http
+POST /users/code?phone=13800000001
+```
+
+```json
+{ "code": 200, "msg": "验证码已发送", "data": "857168" }
+```
+
+- 验证码 6 位数字，存 Redis，**5 分钟过期**
+- 同一手机号 **60 秒内只能发一次**（`SET NX EX` 原子限流）
+- 演示环境把验证码放在 `data` 里返回；生产环境应调用短信服务商，**不要返回 code**
+
+**第二步：用验证码登录**
+
+```http
+POST /users/login/code
+Content-Type: application/json
+
+{ "phone": "13800000001", "code": "857168" }
+```
+
+成功返回和密码登录一样的双 token。验证码校验通过后立即从 Redis 删除，**只能用一次**。
+
+| 情况 | HTTP | msg |
+| --- | --- | --- |
+| 验证码不存在 / 已用掉 | 400 | 验证码已过期，请重新获取 |
+| 验证码不对 | 400 | 验证码错误 |
+| 手机号未注册 | 400 | 该手机号未注册 |
+| 60 秒内重复发送 | 400 | 发送太频繁，请 1 分钟后再试 |
+
+> 手机号到账号的映射靠 `student.student_telephone`（已加唯一索引 `uk_phone`）；初始数据为 `13800000001` ~ `13800000011`，对应学号 `2024001` ~ `2024011`。
+
 ## 接口清单
 
 除「登录」「注册」「刷新」外，其余接口都需要 `Authorization: Bearer <accessToken>`。
@@ -274,6 +312,8 @@ Content-Type: application/json
 | POST | `/users/login` | 否 | 登录，入参 `LoginDTO` |
 | POST | `/users/register` | 否 | 注册，入参 `RegisterDTO`，同时创建学生与账号 |
 | POST | `/users/refresh` | 否 | 用 refreshToken 换新 accessToken |
+| POST | `/users/code?phone=13800000001` | 否 | 发送验证码（Redis 存储，5 分钟有效） |
+| POST | `/users/login/code` | 否 | 验证码登录，入参 `CodeLoginDTO` |
 
 `LoginDTO` 字段：
 

@@ -1,10 +1,12 @@
 package com.example.demo.controller;
 
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.example.demo.annotation.Phone;
 import com.example.demo.common.Code;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.User;
+import com.example.demo.object.dto.CodeLoginDTO;
 import com.example.demo.object.dto.LoginDTO;
 import com.example.demo.object.dto.RefreshTokenDTO;
 import com.example.demo.object.dto.RegisterDTO;
@@ -14,10 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,22 +30,15 @@ import java.util.Map;
 @RestController
 @RequestMapping("/users")
 public class UserController {
-
     /** access 有效期：2 小时 */
     private static final long ACCESS_TTL = 2 * 3600L;
-
     /** refresh 有效期：7 天 */
     private static final long REFRESH_TTL = 7 * 24 * 3600L;
-
     @Autowired
     private UserService userService;
 
-    @Operation(summary = "登录")
-    @PostMapping("/login")
-    public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
-        User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());
 
-        // 只放身份信息，不放密码
+    private Map<String, Object> issueTokens(User user) {
         Map<String, String> claims = new HashMap<>();
         claims.put("userId", String.valueOf(user.getId()));
         claims.put("role", user.getRole());
@@ -54,7 +46,7 @@ public class UserController {
             claims.put("studentId", String.valueOf(user.getStudentId()));
         }
 
-        String access = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, ACCESS_TTL);
+        String access  = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, ACCESS_TTL);
         String refresh = JwtUtils.getToken(claims, JwtUtils.TYPE_REFRESH, REFRESH_TTL);
 
         Map<String, Object> data = new HashMap<>();
@@ -62,6 +54,14 @@ public class UserController {
         data.put("accessToken", access);
         data.put("refreshToken", refresh);
         data.put("expiresIn", (int) ACCESS_TTL);
+        return data;
+    }
+    @Operation(summary = "登录")
+    @PostMapping("/login")
+    public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
+        User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());
+
+        Map<String, Object> data = issueTokens(user);
 
         log.info("用户登录成功 userId={} role={}", user.getId(), user.getRole());
         return new Result<>(Code.LOGIN_OK, "登录成功", data);
@@ -97,5 +97,20 @@ public class UserController {
         data.put("accessToken", access);
         data.put("expiresIn", (int) ACCESS_TTL);
         return new Result<>(200, "刷新成功", data);
+    }
+
+
+    @Operation(summary = "发送登录验证码")
+    @PostMapping("/code")
+    public Result<String> sendCode(@RequestParam("phone") @Phone String phone) {
+        String code = userService.sendCode(phone);
+        return Result.ok("验证码已发送", code);   // 生产环境不要把 code 返回出去
+    }
+
+    @Operation(summary = "验证码登录")
+    @PostMapping("/login/code")
+    public Result<Map<String, Object>> loginByCode(@Valid @RequestBody CodeLoginDTO dto) {
+        User user = userService.loginByCode(dto.getPhone(), dto.getCode());
+        return Result.ok("登录成功", issueTokens(user));
     }
 }

@@ -26,7 +26,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")//配置拦截路径
                 .excludePathPatterns(
-                        "/users/login","/users/register","/users/refresh",//排除登录
+                        "/users/login","/users/register","/users/refresh",
+                        "/users/code","/users/login/code",//验证码登录
                         "/uploads/**",//排除上传文件
                         "/cors-test.html", "/favicon.ico",//排除跨域测试文件
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");//排除swagger

@@ -1,6 +1,8 @@
 package com.example.demo.service.impl;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.crypto.digest.BCrypt;
+import com.example.demo.annotation.Phone;
 import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.User;
@@ -9,11 +11,15 @@ import com.example.demo.mapper.StudentMapper;
 import com.example.demo.mapper.UserMapper;
 import com.example.demo.object.dto.RegisterDTO;
 import com.example.demo.service.UserService;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
 
 @Service
 @Slf4j
@@ -22,11 +28,19 @@ public class UserServiceImpl implements UserService {
     /** 账号状态：0 禁用 */
     private static final int STATUS_DISABLED = 0;
 
+    private static final String CODE_KEY = "login:code:";
+    private static final String LIMIT_KEY = "login:limit:";
+    private static final Duration CODE_TTL = Duration.ofMinutes(5);
+    private static final Duration LIMIT_TTL = Duration.ofSeconds(60);
+
+
     @Autowired
     private UserMapper userMapper;
 
     @Autowired
     private StudentMapper studentMapper;
+    @Resource
+    private StringRedisTemplate redis;
 
     @Override
     public User loginByPassword(String userName, String password) {
@@ -72,4 +86,52 @@ public class UserServiceImpl implements UserService {
         }
         log.info("注册成功 userName={} studentId={}", user.getUsername(), student.getStudentId());
     }
+
+
+    @Override
+    public String sendCode(@Phone String phone) {
+        // 1. 60 秒内只能发一次（setIfAbsent 原子操作）
+        Boolean first = redis.opsForValue()
+                .setIfAbsent(LIMIT_KEY + phone, "1", LIMIT_TTL);
+        if (Boolean.FALSE.equals(first)) {
+            throw new BusinessException(Code.PARAM_ERR, "发送太频繁，请 1 分钟后再试");
+        }
+
+        // 2. 生成 6 位数字，存 5 分钟
+        String code = RandomUtil.randomNumbers(6);
+        redis.opsForValue().set(CODE_KEY + phone, code, CODE_TTL);
+        log.info("验证码已生成 phone={} code={}", phone, code);
+
+        // 演示环境直接把验证码返回给前端；生产环境应调用短信服务商，不要把 code 返回
+        return code;
+    }
+
+    @Override
+    public User loginByCode(String phone, String code) {
+        String key = CODE_KEY + phone;
+        String saved = redis.opsForValue().get(key);
+
+        if (saved == null) {
+            throw new BusinessException(Code.QUERY_ERR, "验证码已过期，请重新获取");
+        }
+        if (!saved.equals(code)) {
+            throw new BusinessException(Code.QUERY_ERR, "验证码错误");
+        }
+
+        // 用完立即删除，保证一次性
+        redis.delete(key);
+
+        User user = userMapper.findByPhone(phone);
+        if (user == null) {
+            throw new BusinessException(Code.QUERY_ERR, "该手机号未注册");
+        }
+        if (Integer.valueOf(0).equals(user.getStatus())) {
+            throw new BusinessException(Code.QUERY_ERR, "账号已被禁用");
+        }
+        return user;
+    }
+
+
+
+
 }

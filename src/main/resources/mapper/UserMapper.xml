@@ -36,4 +36,11 @@
         where id = #{id}
     </update>
 
+    <select id="findByPhone" resultMap="UserMap">
+        select u.id, u.username, u.password, u.role, u.student_id, u.status
+        from `user` u
+                 join student s on s.student_id = u.student_id
+        where s.student_telephone = #{phone}
+    </select>
+
 </mapper>
