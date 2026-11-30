@@ -12,6 +12,7 @@ import com.example.demo.object.dto.RefreshTokenDTO;
 import com.example.demo.object.dto.RegisterDTO;
 import com.example.demo.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +40,7 @@ public class UserController {
 
 
     @Operation(summary = "登录")
+    @SecurityRequirements
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
         User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());
@@ -50,6 +52,7 @@ public class UserController {
     }
 
     @Operation(summary = "注册学生账号")
+    @SecurityRequirements
     @PostMapping("/register")
     public Result<Void> register(@Valid @RequestBody RegisterDTO dto) {
         userService.register(dto);
@@ -57,6 +60,7 @@ public class UserController {
     }
 
     @Operation(summary = "刷新 access token")
+    @SecurityRequirements
     @PostMapping("/refresh")
     public Result<Map<String, Object>> refresh(@Valid @RequestBody RefreshTokenDTO dto) {
         DecodedJWT jwt = JwtUtils.verify(dto.getRefreshToken(), JwtUtils.TYPE_REFRESH);
@@ -83,6 +87,7 @@ public class UserController {
 
 
     @Operation(summary = "发送登录验证码")
+    @SecurityRequirements
     @PostMapping("/code")
     public Result<String> sendCode(@RequestParam("phone") @Phone String phone) {
         String code = userService.sendCode(phone);
@@ -90,6 +95,7 @@ public class UserController {
     }
 
     @Operation(summary = "验证码登录")
+    @SecurityRequirements
     @PostMapping("/login/code")
     public Result<Map<String, Object>> loginByCode(@Valid @RequestBody CodeLoginDTO dto) {
         User user = userService.loginByCode(dto.getPhone(), dto.getCode());
