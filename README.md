@@ -12,10 +12,13 @@
 | MySQL | 5.7 |
 | JWT | java-jwt 4.6.2 |
 | 密码加密 | hutool BCrypt 5.8.48 |
+| 缓存 | Spring Cache + Redis（Lettuce 连接池） |
+| 搜索 | Spring Data Elasticsearch |
+| 代码简化 | Lombok |
 | API 文档 | springdoc-openapi 2.8.17 |
 | 构建 | Maven |
 
-依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`springdoc-openapi-starter-webmvc-ui`、`java-jwt`、`hutool-all`、`spring-boot-starter-test`。
+依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`spring-boot-starter-cache`、`spring-boot-starter-data-redis`、`commons-pool2`、`spring-boot-starter-data-elasticsearch`、`springdoc-openapi-starter-webmvc-ui`、`java-jwt`、`hutool-all`、`lombok`、`spring-boot-starter-test`。
 
 > 项目已从 Spring Boot 4 降到 3.5，Knife4j 4.5 现在可以直接接入；当前接口文档仍用 springdoc-openapi 2.8.17（访问 `/swagger-ui/index.html`）。
 
@@ -356,6 +359,38 @@ ttl demo:cache:course:list::all
 - **Redis 必须先启动**：缓存接口依赖 Redis，没启动时查询会报连接失败；验证码登录也依赖它
 - 缓存异常默认会抛出，如果希望“缓存挂了也不影响查库”，需要自定义 `CacheErrorHandler`
 
+## 搜索（Elasticsearch）
+
+学生数据同步到 ES，支持按姓名、学号、专业关键字检索，姓名命中会返回高亮片段。
+
+### 1. 配置
+
+```yaml
+spring:
+  elasticsearch:
+    uris: http://127.0.0.1:9200
+```
+
+### 2. 同步机制
+
+- 新增 / 修改学生：发布 `StudentSavedEvent`
+- 删除学生：发布 `StudentDeletedEvent`
+- 监听器使用 `@TransactionalEventListener(phase = AFTER_COMMIT)`：事务提交成功后才写 ES，避免“库回滚了、ES 却写进去”
+- 同步失败只记日志、不影响主流程（MySQL 是主库，ES 是旁路）
+
+### 3. 接口
+
+| 方法 | 路径 | 需登录 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/search/students?keyword=张&pageNum=1&pageSize=10` | 是 | 关键字搜索，返回 total + 高亮列表 |
+| POST | `/search/rebuild` | 是 | 全量重建索引，返回同步条数 |
+
+### 4. 注意
+
+- ES 必须先启动，否则搜索接口报连接失败
+- 首次启动、或数据与索引不一致时，先调一次 `/search/rebuild`
+- 索引名与字段定义见 `StudentDoc`（`@Document`）
+
 ## 接口清单
 
 除「登录」「注册」「刷新」外，其余接口都需要 `Authorization: Bearer <accessToken>`。
@@ -387,6 +422,7 @@ ttl demo:cache:course:list::all
 | DELETE | `/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
 | GET | `/students/page?pageNum=1&pageSize=10` | 分页查询，支持 `studentName`、`studentMajor`、`minAge`、`maxAge`，`pageSize` 上限 100 |
 | GET | `/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
+| GET | `/students/{id}/detail` | 学生详情，含选课列表（`<collection>` 一对多嵌套映射） |
 | GET | `/students/check-phone?phone=13800138000` | 方法参数校验演示 |
 
 `StudentSaveDTO` 字段（后台新增学生）：
