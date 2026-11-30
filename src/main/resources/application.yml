@@ -12,6 +12,12 @@ spring:
   jackson:
     time-zone: Asia/Shanghai
 
+#  Elasticsearch（可选功能：学生搜索）
+  elasticsearch:
+    uris: http://127.0.0.1:9200
+    connection-timeout: 3s
+    socket-timeout: 5s
+
 #  文件上传大小限制
   servlet:
     multipart:
@@ -34,6 +40,7 @@ spring:
           min-idle: 4
           max-wait: 2s
           time-between-eviction-runs: 30s
+
 
 #  服务器端口
 server:
@@ -66,6 +73,7 @@ logging:
 #  需要放到别处就写绝对路径，例如 D:/uploads/demo
 file:
   upload-dir: ./uploads
+
 
 
 
