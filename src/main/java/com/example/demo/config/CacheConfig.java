@@ -5,9 +5,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
-import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
@@ -30,12 +29,9 @@ public class CacheConfig {
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory factory) {
-        // Boot 4 用 Jackson 3，GenericJacksonJsonRedisSerializer 与之匹配
-        // enableUnsafeDefaultTyping：写入类型信息，反序列化时才能还原成 Course / List<Course>
-        GenericJacksonJsonRedisSerializer json =
-                GenericJacksonJsonRedisSerializer.builder()
-                        .enableUnsafeDefaultTyping()
-                        .build();
+        // Boot 3 / Spring Data Redis 3.x 用 Jackson 2 序列化器
+        // 它默认写入类型信息，反序列化时才能还原成 Course / List<Course>
+        GenericJackson2JsonRedisSerializer json = new GenericJackson2JsonRedisSerializer();
 
         RedisCacheConfiguration base = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(30))
@@ -51,13 +47,8 @@ public class CacheConfig {
         perCache.put("course:list", base.entryTtl(Duration.ofMinutes(10)));
         perCache.put("course:item", base.entryTtl(Duration.ofMinutes(30)));
 
-        // Spring Data Redis 4 默认异步写缓存：evict 只入队、不会立刻发 DEL，
-        // 这里改成 immediateWrites(true)，保证 @CacheEvict 立即生效
-        RedisCacheWriter writer = RedisCacheWriter.create(factory,
-                configurer -> configurer.immediateWrites(true));
-
-        return RedisCacheManager.RedisCacheManagerBuilder
-                .fromCacheWriter(writer)
+        // Boot 3 的缓存写是同步的，@CacheEvict 会立即发 DEL
+        return RedisCacheManager.builder(factory)
                 .cacheDefaults(base)
                 .withInitialCacheConfigurations(perCache)
                 .build();

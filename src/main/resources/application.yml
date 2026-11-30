@@ -28,7 +28,7 @@ spring:
       connect-timeout: 3s         # 建连超时
       lettuce:
         pool:
-          enabled: true           # Boot 4 新增的显式开关
+          # Boot 3 引入 commons-pool2 后连接池自动启用，不需要 enabled 开关
           max-active: 16
           max-idle: 16
           min-idle: 4

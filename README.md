@@ -7,17 +7,17 @@
 | 组件 | 版本 |
 | --- | --- |
 | JDK | 17 |
-| Spring Boot | 4.0.9 |
-| MyBatis Starter | 4.0.1 |
+| Spring Boot | 3.5.16 |
+| MyBatis Starter | 3.0.5 |
 | MySQL | 5.7 |
 | JWT | java-jwt 4.6.2 |
 | 密码加密 | hutool BCrypt 5.8.48 |
-| API 文档 | springdoc-openapi 3.2.1 |
+| API 文档 | springdoc-openapi 2.8.17 |
 | 构建 | Maven |
 
 依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`springdoc-openapi-starter-webmvc-ui`、`java-jwt`、`hutool-all`、`spring-boot-starter-test`。
 
-> 题目要求 Knife4j，但 Knife4j 4.x 目前不兼容 Spring Boot 4，因此改用同类的 springdoc-openapi 生成 OpenAPI 3 文档。
+> 项目已从 Spring Boot 4 降到 3.5，Knife4j 4.5 现在可以直接接入；当前接口文档仍用 springdoc-openapi 2.8.17（访问 `/swagger-ui/index.html`）。
 
 ## 目录结构
 
@@ -309,7 +309,7 @@ Content-Type: application/json
 
 - `pom.xml` 引入 `spring-boot-starter-cache`
 - `config/CacheConfig` 上 `@EnableCaching`，并定义 `RedisCacheManager`
-- 值用 JSON 序列化（Boot 4 是 Jackson 3，选 `GenericJacksonJsonRedisSerializer`）
+- 值用 JSON 序列化（Spring Boot 3 用 Jackson 2，选 `GenericJackson2JsonRedisSerializer`）
 - key 前缀 `demo:cache:`，列表 10 分钟、详情 30 分钟
 - **`immediateWrites(true)`**：Spring Data Redis 4 默认异步写缓存，不设这一项 `@CacheEvict` 只会入队、不会立刻发 `DEL`，会出现“更新后仍读到旧缓存”
 
@@ -351,7 +351,7 @@ ttl demo:cache:course:list::all
 ### 4. 注意
 
 - **自调用不生效**：同类里 `this.getById()` 不经过代理，注解失效
-- **序列化**：Boot 4 用 `GenericJacksonJsonRedisSerializer`；Boot 3 要用 `GenericJackson2JsonRedisSerializer`
+- **序列化**：Spring Boot 3 用 Jackson 2，选 `GenericJackson2JsonRedisSerializer`；如果以后升到 Boot 4 则要换成 `GenericJacksonJsonRedisSerializer`
 - **一致性**：先更新数据库，再删缓存；不要反过来
 - **Redis 必须先启动**：缓存接口依赖 Redis，没启动时查询会报连接失败；验证码登录也依赖它
 - 缓存异常默认会抛出，如果希望“缓存挂了也不影响查库”，需要自定义 `CacheErrorHandler`

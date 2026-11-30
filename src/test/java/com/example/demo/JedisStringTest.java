@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import tools.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 
@@ -19,7 +19,7 @@ class JedisStringTest {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();//json处理工具
     @Test
-    public void testRedisTemplate() {
+    public void testRedisTemplate() throws Exception {
         //创建对象
         Course course = new Course(1L, "Math", "Teacher A", 3, "This is a math class");
         //手动序列化
