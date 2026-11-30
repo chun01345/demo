@@ -4,6 +4,8 @@ package com.example.demo.service.impl;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
+import com.example.demo.es.StudentDeletedEvent;
+import com.example.demo.es.StudentSavedEvent;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ParamException;
 import com.example.demo.object.dto.StudentQueryDTO;
@@ -14,6 +16,7 @@ import com.example.demo.service.StudentService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,13 +33,21 @@ public class StudentServiceImpl implements StudentService {
     @Autowired
     private StudentMapper studentMapper;
 
+    @Autowired
+    private ApplicationEventPublisher publisher;
+
 
 
 
     @Override
     public boolean register(Student student) {
         try {
-            return studentMapper.register(student) > 0;
+            boolean ok = studentMapper.register(student) > 0;
+            if (ok) {
+                // 事务提交后由监听器同步到 ES
+                publisher.publishEvent(new StudentSavedEvent(student));
+            }
+            return ok;
         } catch (DuplicateKeyException e) {
             throw new BusinessException(Code.SAVE_ERR, "学号已存在");
         }
@@ -47,6 +58,7 @@ public class StudentServiceImpl implements StudentService {
         if (studentMapper.update(student) == 0) {
             throw new BusinessException(Code.UPDATE_ERR, "要更新的学生不存在");
         }
+        publisher.publishEvent(new StudentSavedEvent(student));
         return true;
     }
 
@@ -56,6 +68,7 @@ public class StudentServiceImpl implements StudentService {
         if (studentMapper.deleteById(id) == 0) {
             throw new BusinessException(Code.DELETE_ERR, "要删除的学生不存在");
         }
+        publisher.publishEvent(new StudentDeletedEvent((long) id));
         return true;
     }
 
