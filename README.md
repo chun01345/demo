@@ -156,7 +156,7 @@ java -jar target/*.jar
 ### 1. 登录拿 token
 
 ```http
-POST /users/login
+POST /api/v1/users/login
 Content-Type: application/json
 
 { "userName": "2024001", "password": "123456" }
@@ -189,19 +189,19 @@ Content-Type: application/json
 标准写法：
 
 ```http
-GET /students
+GET /api/v1/students
 Authorization: Bearer <accessToken>
 ```
 
 为兼容旧调用，以下两种也支持：
 
 ```http
-GET /students
+GET /api/v1/students
 token: <token>
 ```
 
 ```
-GET /students?token=<token>
+GET /api/v1/students?token=<token>
 ```
 
 ### 3. 刷新 access token
@@ -209,7 +209,7 @@ GET /students?token=<token>
 access 过期时（401 `token 已过期`），用 refresh 换新的 access，不用重新登录：
 
 ```http
-POST /users/refresh
+POST /api/v1/users/refresh
 Content-Type: application/json
 
 { "refreshToken": "<登录返回的 refreshToken>" }
@@ -231,7 +231,7 @@ Content-Type: application/json
 
 | 错误用法 | 结果 |
 | --- | --- |
-| 用 access 调 `/users/refresh` | 401（`type` 不是 refresh） |
+| 用 access 调 `/api/v1/users/refresh` | 401（`type` 不是 refresh） |
 | 用 refresh 调业务接口 | 401（`type` 不是 access） |
 
 ### 4. 拦截规则
@@ -240,9 +240,9 @@ Content-Type: application/json
 
 | 放行路径 | 说明 |
 | --- | --- |
-| `/users/login` | 登录 |
-| `/users/register` | 注册 |
-| `/users/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
+| `/api/v1/users/login` | 登录 |
+| `/api/v1/users/register` | 注册 |
+| `/api/v1/users/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
 | `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html` | API 文档 |
 | `/uploads/**` | 上传文件的静态访问（图片要能被 `<img>` 直接加载，故不拦） |
 | `/cors-test.html`、`/favicon.ico` | 跨域验证页与站点图标 |
@@ -273,7 +273,7 @@ Content-Type: application/json
 **第一步：发送验证码**
 
 ```http
-POST /users/code?phone=13800000001
+POST /api/v1/users/code?phone=13800000001
 ```
 
 ```json
@@ -287,7 +287,7 @@ POST /users/code?phone=13800000001
 **第二步：用验证码登录**
 
 ```http
-POST /users/login/code
+POST /api/v1/users/login/code
 Content-Type: application/json
 
 { "phone": "13800000001", "code": "857168" }
@@ -337,7 +337,7 @@ demo:cache:course:item::1
 
 ```bash
 # 第一次查列表：日志出现 SQL
-curl -s http://127.0.0.1:8080/course -H "Authorization: Bearer <accessToken>"
+curl -s http://127.0.0.1:8080/api/v1/course -H "Authorization: Bearer <accessToken>"
 # 第二次：没有 SQL，直接命中缓存
 ```
 
@@ -382,13 +382,13 @@ spring:
 
 | 方法 | 路径 | 需登录 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/search/students?keyword=张&pageNum=1&pageSize=10` | 是 | 关键字搜索，返回 total + 高亮列表 |
-| POST | `/search/rebuild` | 是 | 全量重建索引，返回同步条数 |
+| GET | `/api/v1/search/api/v1/students?keyword=张&pageNum=1&pageSize=10` | 是 | 关键字搜索，返回 total + 高亮列表 |
+| POST | `/api/v1/search/rebuild` | 是 | 全量重建索引，返回同步条数 |
 
 ### 4. 注意
 
 - ES 必须先启动，否则搜索接口报连接失败
-- 首次启动、或数据与索引不一致时，先调一次 `/search/rebuild`
+- 首次启动、或数据与索引不一致时，先调一次 `/api/v1/search/rebuild`
 - 索引名与字段定义见 `StudentDoc`（`@Document`）
 
 ## 接口清单
@@ -399,11 +399,11 @@ spring:
 
 | 方法 | 路径 | 需登录 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/users/login` | 否 | 登录，入参 `LoginDTO` |
-| POST | `/users/register` | 否 | 注册，入参 `RegisterDTO`，同时创建学生与账号 |
-| POST | `/users/refresh` | 否 | 用 refreshToken 换新 accessToken |
-| POST | `/users/code?phone=13800000001` | 否 | 发送验证码（Redis 存储，5 分钟有效） |
-| POST | `/users/login/code` | 否 | 验证码登录，入参 `CodeLoginDTO` |
+| POST | `/api/v1/users/login` | 否 | 登录，入参 `LoginDTO` |
+| POST | `/api/v1/users/register` | 否 | 注册，入参 `RegisterDTO`，同时创建学生与账号 |
+| POST | `/api/v1/users/refresh` | 否 | 用 refreshToken 换新 accessToken |
+| POST | `/api/v1/users/code?phone=13800000001` | 否 | 发送验证码（Redis 存储，5 分钟有效） |
+| POST | `/api/v1/users/login/code` | 否 | 验证码登录，入参 `CodeLoginDTO` |
 
 `LoginDTO` 字段：
 
@@ -416,14 +416,14 @@ spring:
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/students` | 学生列表，返回 `StudentVO` 数组 |
-| GET | `/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
-| PUT | `/students` | 修改，入参 `StudentUpdateDTO` |
-| DELETE | `/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
-| GET | `/students/page?pageNum=1&pageSize=10` | 分页查询，支持 `studentName`、`studentMajor`、`minAge`、`maxAge`，`pageSize` 上限 100 |
-| GET | `/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
-| GET | `/students/{id}/detail` | 学生详情，含选课列表（`<collection>` 一对多嵌套映射） |
-| GET | `/students/check-phone?phone=13800138000` | 方法参数校验演示 |
+| GET | `/api/v1/students` | 学生列表，返回 `StudentVO` 数组 |
+| GET | `/api/v1/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
+| PUT | `/api/v1/students` | 修改，入参 `StudentUpdateDTO` |
+| DELETE | `/api/v1/students/{id}` | 删除，不存在返回「要删除的学生不存在」 |
+| GET | `/api/v1/students/page?pageNum=1&pageSize=10` | 分页查询，支持 `studentName`、`studentMajor`、`minAge`、`maxAge`，`pageSize` 上限 100 |
+| GET | `/api/v1/students/{id}/courses` | 该学生的选课与成绩（三表联查） |
+| GET | `/api/v1/students/{id}/detail` | 学生详情，含选课列表（`<collection>` 一对多嵌套映射） |
+| GET | `/api/v1/students/check-phone?phone=13800138000` | 方法参数校验演示 |
 
 `StudentSaveDTO` 字段（后台新增学生）：
 
@@ -442,17 +442,17 @@ spring:
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/course` | 课程列表 |
+| GET | `/api/v1/course` | 课程列表 |
 | GET | `/course/{id}` | 按 ID 查询，不存在返回「课程不存在」 |
-| POST | `/course` | 新增 |
-| PUT | `/course` | 修改，不存在返回「要更新的课程不存在」 |
+| POST | `/api/v1/course` | 新增 |
+| PUT | `/api/v1/course` | 修改，不存在返回「要更新的课程不存在」 |
 | DELETE | `/course/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
 
 ### 文件上传
 
 | 方法 | 路径 | 需登录 | 说明 |
 | --- | --- | --- | --- |
-| POST | `/uploadPhoto` | 是 | 表单上传图片，字段名必须为 `file`，返回完整访问 URL |
+| POST | `/api/v1/uploadPhoto` | 是 | 表单上传图片，字段名必须为 `file`，返回完整访问 URL |
 | GET | `/uploads/{fileName}` | 否 | 上传结果的静态访问入口（映射到 `file.upload-dir` 磁盘目录） |
 
 ## 统一响应
@@ -587,12 +587,12 @@ registry.addMapping("/**")
 
 ```bash
 # 1. 登录拿 token
-curl -s -X POST http://localhost:8080/users/login \
+curl -s -X POST http://localhost:8080/api/v1/users/login \
   -H "Content-Type: application/json" \
   -d '{"userName":"2024001","password":"123456"}'
 
 # 2. 上传（-F 的字段名必须是 file）
-curl -s -X POST http://localhost:8080/uploadPhoto \
+curl -s -X POST http://localhost:8080/api/v1/uploadPhoto \
   -H "Authorization: Bearer <accessToken>" \
   -F "file=@D:/test.png"
 

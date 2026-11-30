@@ -63,7 +63,7 @@ class StudentApiTest {
     @Test
     @DisplayName("未携带 token：401 + 统一响应")
     void unauthorized() throws Exception {
-        mockMvc.perform(get("/students"))
+        mockMvc.perform(get("/api/v1/students"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));
     }
@@ -71,7 +71,7 @@ class StudentApiTest {
     @Test
     @DisplayName("登录成功：40001 + token")
     void loginOk() throws Exception {
-        mockMvc.perform(post("/users/login")
+        mockMvc.perform(post("/api/v1/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userName\":\"2024001\",\"password\":\"123456\"}"
                                 .getBytes(StandardCharsets.UTF_8)))
@@ -84,7 +84,7 @@ class StudentApiTest {
     @Test
     @DisplayName("登录失败：密码错误 400")
     void loginFail() throws Exception {
-        mockMvc.perform(post("/users/login")
+        mockMvc.perform(post("/api/v1/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userName\":\"2024001\",\"password\":\"wrong\"}"
                                 .getBytes(StandardCharsets.UTF_8)))
@@ -95,7 +95,7 @@ class StudentApiTest {
     @Test
     @DisplayName("带 Bearer token：查询成功")
     void listWithToken() throws Exception {
-        mockMvc.perform(get("/students")
+        mockMvc.perform(get("/api/v1/students")
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(20014))//解析为json对象获取对应的数据
@@ -105,7 +105,7 @@ class StudentApiTest {
     @Test
     @DisplayName("注册手机号非法：400 + 字段提示")
     void registerInvalid() throws Exception {
-        mockMvc.perform(post("/users/register")
+        mockMvc.perform(post("/api/v1/users/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"studentSno\":\"T9999\",\"studentName\":\"x\","
                                 + "\"password\":\"123456\",\"studentAge\":20,"
@@ -119,7 +119,7 @@ class StudentApiTest {
     @Test
     @DisplayName("refresh token 不能调用业务接口：401")
     void refreshCannotAccessApi() throws Exception {
-        mockMvc.perform(get("/students")
+        mockMvc.perform(get("/api/v1/students")
                         .header("Authorization", "Bearer " + refreshToken()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));
@@ -128,7 +128,7 @@ class StudentApiTest {
     @Test
     @DisplayName("分页参数超限：400 + 业务提示")
     void pageSizeTooLarge() throws Exception {
-        mockMvc.perform(get("/students/page?pageSize=999")
+        mockMvc.perform(get("/api/v1/students/page?pageSize=999")
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
@@ -138,7 +138,7 @@ class StudentApiTest {
     @Test
     @DisplayName("用 refresh token 换新 access token")
     void refreshOk() throws Exception {
-        mockMvc.perform(post("/users/refresh")
+        mockMvc.perform(post("/api/v1/users/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"refreshToken\":\"" + refreshToken() + "\"}")
                                 .getBytes(StandardCharsets.UTF_8)))

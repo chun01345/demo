@@ -40,7 +40,7 @@ public class UserController {
 
 
     @Operation(summary = "登录")
-    @SecurityRequirements
+    @SecurityRequirements// 无鉴权认证
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
         User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());

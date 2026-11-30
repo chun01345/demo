@@ -5,10 +5,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.config.annotation.*;
 
 import java.nio.file.Paths;
 
@@ -26,8 +24,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new JwtInterceptor(stringRedisTemplate))
                 .addPathPatterns("/**")//配置拦截路径
                 .excludePathPatterns(
-                        "/users/login","/users/register","/users/refresh",
-                        "/users/code","/users/login/code",//验证码登录
+                        "/api/v1/users/login", "/api/v1/users/register", "/api/v1/users/refresh",
+                        "/api/v1/users/code", "/api/v1/users/login/code",//验证码登录
                         "/uploads/**",//排除上传文件
                         "/cors-test.html", "/favicon.ico",//排除跨域测试文件
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");//排除swagger
@@ -57,5 +55,13 @@ public class WebConfig implements WebMvcConfigurer {
             location = location + "/";
         }
         registry.addResourceHandler("/uploads/**").addResourceLocations(location);
+    }
+
+
+    @Override
+    public void configurePathMatch(PathMatchConfigurer configurer) {
+        configurer.addPathPrefix("/api/v1", c ->
+                c.isAnnotationPresent(RestController.class)
+                        && c.getPackageName().startsWith("com.example.demo.controller"));
     }
 }

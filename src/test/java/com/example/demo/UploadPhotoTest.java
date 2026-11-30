@@ -61,7 +61,7 @@ class UploadPhotoTest {
     void uploadOk() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "测试图.png", "image/png", PNG);
 
-        mockMvc.perform(multipart("/uploadPhoto")
+        mockMvc.perform(multipart("/api/v1/uploadPhoto")
                         .file(file)
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isOk())
@@ -77,7 +77,7 @@ class UploadPhotoTest {
         MockMultipartFile file = new MockMultipartFile("file", "note.txt", "text/plain",
                 "hello".getBytes());
 
-        mockMvc.perform(multipart("/uploadPhoto")
+        mockMvc.perform(multipart("/api/v1/uploadPhoto")
                         .file(file)
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
@@ -90,7 +90,7 @@ class UploadPhotoTest {
     void uploadEmpty() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "empty.png", "image/png", new byte[0]);
 
-        mockMvc.perform(multipart("/uploadPhoto")
+        mockMvc.perform(multipart("/api/v1/uploadPhoto")
                         .file(file)
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
@@ -101,7 +101,7 @@ class UploadPhotoTest {
     @Test
     @DisplayName("没有 file 字段：400 + 缺少文件参数")
     void uploadMissingFile() throws Exception {
-        mockMvc.perform(multipart("/uploadPhoto")
+        mockMvc.perform(multipart("/api/v1/uploadPhoto")
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
@@ -113,7 +113,7 @@ class UploadPhotoTest {
     void uploadWithoutToken() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", PNG);
 
-        mockMvc.perform(multipart("/uploadPhoto").file(file))
+        mockMvc.perform(multipart("/api/v1/uploadPhoto").file(file))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));
     }
@@ -123,7 +123,7 @@ class UploadPhotoTest {
     void uploadedFileIsReachable() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "访问验证.png", "image/png", PNG);
 
-        String body = mockMvc.perform(multipart("/uploadPhoto")
+        String body = mockMvc.perform(multipart("/api/v1/uploadPhoto")
                         .file(file)
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isOk())
