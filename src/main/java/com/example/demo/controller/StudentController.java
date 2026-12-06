@@ -1,25 +1,19 @@
 package com.example.demo.controller;
 
 import com.example.demo.annotation.Phone;
-import com.auth0.jwt.interfaces.DecodedJWT;
+import com.example.demo.annotation.Role;
 import com.example.demo.common.Code;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Result;
-import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.Student;
-import com.example.demo.object.dto.LoginDTO;
-import com.example.demo.object.dto.RefreshTokenDTO;
-import com.example.demo.object.dto.StudentQueryDTO;
-import com.example.demo.object.dto.StudentSaveDTO;
-import com.example.demo.object.dto.StudentUpdateDTO;
+import com.example.demo.object.dto.student.StudentQueryDTO;
+import com.example.demo.object.dto.student.StudentUpdateDTO;
 import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
 import com.example.demo.object.vo.StudentVO;
 import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.service.StudentService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -27,14 +21,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-
 
 
 @Tag(name = "学生管理", description = "学生管理相关接口")
-@Slf4j
+@Role("ADMIN")
 @Validated
 @RestController
 @RequestMapping("/students")

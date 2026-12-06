@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.EnrollmentMapper">
+
+    <insert id="insert">
+        insert into student_course (student_id, course_id) values (#{studentId}, #{courseId})
+    </insert>
+
+    <delete id="delete">
+        delete from student_course
+        where student_id = #{studentId} and course_id = #{courseId}
+    </delete>
+
+    <select id="listWithSelected" resultType="com.example.demo.object.vo.CourseOptionVO">
+        select c.course_id,
+               c.course_name,
+               c.course_teacher,
+               c.course_time,
+               (sc.student_id is not null) as selected
+        from course c
+                 left join student_course sc
+                           on sc.course_id = c.course_id and sc.student_id = #{studentId}
+        order by c.course_id
+    </select>
+
+    <select id="countByStudent" resultType="int">
+        select count(*) from student_course where student_id = #{studentId}
+    </select>
+
+</mapper>

@@ -2,7 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.common.PageResult;
 import com.example.demo.entity.Student;
-import com.example.demo.object.dto.StudentQueryDTO;
+import com.example.demo.object.dto.student.StudentQueryDTO;
 import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
 

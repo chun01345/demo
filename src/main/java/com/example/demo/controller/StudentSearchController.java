@@ -34,7 +34,6 @@ public class StudentSearchController {
             @RequestParam("keyword") String keyword,
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "10") int pageSize) {
-
         SearchHits<StudentDoc> hits = studentSearchService.search(keyword, pageNum, pageSize);
 
         List<Map<String, Object>> list = hits.getSearchHits().stream().map(h -> {

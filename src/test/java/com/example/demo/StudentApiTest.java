@@ -46,6 +46,13 @@ class StudentApiTest {
 
     private Map<String, String> claims() {
         Map<String, String> payload = new HashMap<>();
+        payload.put("userId", "1");
+        payload.put("role", "ADMIN");
+        return payload;
+    }
+
+    private Map<String, String> studentClaims() {
+        Map<String, String> payload = new HashMap<>();
         payload.put("userId", "2");
         payload.put("role", "STUDENT");
         payload.put("studentId", "1");
@@ -54,6 +61,10 @@ class StudentApiTest {
 
     private String token() {
         return JwtUtils.getToken(claims(), JwtUtils.TYPE_ACCESS, 3600);
+    }
+
+    private String studentToken() {
+        return JwtUtils.getToken(studentClaims(), JwtUtils.TYPE_ACCESS, 3600);
     }
 
     private String refreshToken() {
@@ -145,5 +156,32 @@ class StudentApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("学生访问管理接口：403")
+    void studentForbiddenOnAdminApi() throws Exception {
+        mockMvc.perform(get("/api/v1/students")
+                        .header("Authorization", "Bearer " + studentToken()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("学生查看自己的课程：200")
+    void studentMyCourses() throws Exception {
+        mockMvc.perform(get("/api/v1/me/courses")
+                        .header("Authorization", "Bearer " + studentToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(20014));
+    }
+
+    @Test
+    @DisplayName("管理员访问学生个人中心：403")
+    void adminForbiddenOnMe() throws Exception {
+        mockMvc.perform(get("/api/v1/me/courses")
+                        .header("Authorization", "Bearer " + token()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403));
     }
 }

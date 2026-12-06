@@ -1,4 +1,4 @@
-package com.example.demo.object.dto;
+package com.example.demo.object.dto.student;
 
 public class StudentQueryDTO {
         private String studentName;      // 姓名模糊

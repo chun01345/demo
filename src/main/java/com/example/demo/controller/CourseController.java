@@ -1,9 +1,10 @@
 package com.example.demo.controller;
 
+import com.example.demo.annotation.Role;
 import com.example.demo.common.Code;
 import com.example.demo.common.Result;
-import com.example.demo.object.dto.CourseSaveDTO;
-import com.example.demo.object.dto.CourseUpdateDTO;
+import com.example.demo.object.dto.course.CourseSaveDTO;
+import com.example.demo.object.dto.course.CourseUpdateDTO;
 import com.example.demo.object.vo.CourseVO;
 import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.service.CourseService;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @Tag(name = "课程管理", description = "课程管理相关接口")
+@Role("ADMIN")
 @RestController
 @RequestMapping("/course")
 public class CourseController {

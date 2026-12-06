@@ -1,4 +1,4 @@
-package com.example.demo.object.dto;
+package com.example.demo.object.dto.login;
 
 import com.example.demo.annotation.Phone;
 import jakarta.validation.constraints.NotBlank;

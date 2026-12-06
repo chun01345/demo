@@ -8,10 +8,6 @@ import org.springframework.cache.interceptor.CacheErrorHandler;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
-/**
- * 缓存降级：Redis 异常只记日志，不向业务抛。
- */
 class CacheErrorHandlerTest {
 
     private final CacheErrorHandler handler = new CacheConfig().errorHandler();

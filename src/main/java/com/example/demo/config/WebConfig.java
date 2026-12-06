@@ -55,6 +55,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
 
+    // 配置API路径前缀：/api/v1
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
         configurer.addPathPrefix("/api/v1", c ->

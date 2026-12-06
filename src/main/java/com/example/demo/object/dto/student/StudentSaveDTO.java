@@ -1,4 +1,4 @@
-package com.example.demo.object.dto;
+package com.example.demo.object.dto.student;
 
 import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -7,24 +7,15 @@ import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 
-/**
- * 注册入参：同时创建“学生 + 账号”。
- * 登录名固定用学号，因此不单独提供 userName 字段。
- */
-@Schema(description = "注册入参")
-public class RegisterDTO {
+@Schema(description = "新增学生入参")
+public class StudentSaveDTO {
 
-    @Schema(description = "学号（同时作为登录名）", example = "2024012")
+    @Schema(description = "学号", example = "2024001")
     @NotBlank(message = "学号不能为空")
     @Size(max = 20, message = "学号长度不能超过 20")
     private String studentSno;
 
-    @Schema(description = "登录密码", example = "123456")
-    @NotBlank(message = "密码不能为空")
-    @Size(min = 6, max = 20, message = "密码长度必须在 6~20 位之间")
-    private String password;
-
-    @Schema(description = "姓名", example = "新同学")
+    @Schema(description = "姓名", example = "张三")
     @NotBlank(message = "姓名不能为空")
     @Size(max = 50, message = "姓名长度不能超过 50")
     private String studentName;
@@ -47,20 +38,24 @@ public class RegisterDTO {
     @Phone
     private String studentTelephone;
 
+    @Override
+    public String toString() {
+        return "StudentSaveDTO{" +
+                "studentSno='" + studentSno + '\'' +
+                ", studentName='" + studentName + '\'' +
+                ", studentAge=" + studentAge +
+                ", studentMajor='" + studentMajor + '\'' +
+                ", studentEnrollDate=" + studentEnrollDate +
+                ", studentTelephone='" + studentTelephone + '\'' +
+                '}';
+    }
+
     public String getStudentSno() {
         return studentSno;
     }
 
     public void setStudentSno(String studentSno) {
         this.studentSno = studentSno;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public String getStudentName() {

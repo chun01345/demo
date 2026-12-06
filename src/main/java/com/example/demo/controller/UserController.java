@@ -6,10 +6,10 @@ import com.example.demo.common.Code;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.User;
-import com.example.demo.object.dto.CodeLoginDTO;
-import com.example.demo.object.dto.LoginDTO;
-import com.example.demo.object.dto.RefreshTokenDTO;
-import com.example.demo.object.dto.RegisterDTO;
+import com.example.demo.object.dto.login.CodeLoginDTO;
+import com.example.demo.object.dto.login.LoginDTO;
+import com.example.demo.object.dto.login.RefreshTokenDTO;
+import com.example.demo.object.dto.login.RegisterDTO;
 import com.example.demo.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -44,9 +44,7 @@ public class UserController {
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
         User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());
-
         Map<String, Object> data = issueTokens(user);
-
         log.info("用户登录成功 userId={} role={}", user.getId(), user.getRole());
         return new Result<>(Code.LOGIN_OK, "登录成功", data);
     }

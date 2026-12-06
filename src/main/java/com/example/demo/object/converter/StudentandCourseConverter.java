@@ -3,7 +3,11 @@ package com.example.demo.object.converter;
 
 import com.example.demo.entity.Course;
 import com.example.demo.entity.Student;
-import com.example.demo.object.dto.*;
+import com.example.demo.object.dto.course.CourseSaveDTO;
+import com.example.demo.object.dto.course.CourseUpdateDTO;
+import com.example.demo.object.dto.login.RegisterDTO;
+import com.example.demo.object.dto.student.StudentQueryDTO;
+import com.example.demo.object.dto.student.StudentUpdateDTO;
 import com.example.demo.object.vo.CourseVO;
 import com.example.demo.object.vo.StudentVO;
 
@@ -13,21 +17,13 @@ import java.util.stream.Collectors;
 
 public final class StudentandCourseConverter {
 
+    // 防止被实例化
     private StudentandCourseConverter() {
     }
 
     // ==================== 学生 ====================
 
-    public static Student toEntity(RegisterDTO dto) {
-        Student s = new Student();
-        s.setStudentSno(dto.getStudentSno());
-        s.setStudentName(dto.getStudentName());
-        s.setStudentAge(dto.getStudentAge());
-        s.setStudentMajor(dto.getStudentMajor());
-        s.setStudentEnrollDate(dto.getStudentEnrollDate());
-        s.setStudentTelephone(dto.getStudentTelephone());
-        return s;
-    }
+
 
     public static Student toEntity(StudentUpdateDTO dto) {
         Student s = new Student();

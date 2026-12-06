@@ -9,7 +9,8 @@ import com.example.demo.entity.User;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.mapper.StudentMapper;
 import com.example.demo.mapper.UserMapper;
-import com.example.demo.object.dto.RegisterDTO;
+import com.example.demo.object.converter.RegisterConverter;
+import com.example.demo.object.dto.login.RegisterDTO;
 import com.example.demo.service.UserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -59,13 +60,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void register(RegisterDTO dto) {
         // 1. 先建学生（学生表不存密码）
-        Student student = new Student();
-        student.setStudentSno(dto.getStudentSno());
-        student.setStudentName(dto.getStudentName());
-        student.setStudentAge(dto.getStudentAge());
-        student.setStudentMajor(dto.getStudentMajor());
-        student.setStudentEnrollDate(dto.getStudentEnrollDate());
-        student.setStudentTelephone(dto.getStudentTelephone());
+        Student student = RegisterConverter.toEntity(dto);
         try {
             studentMapper.register(student);
         } catch (DuplicateKeyException e) {
@@ -78,7 +73,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(BCrypt.hashpw(dto.getPassword(), BCrypt.gensalt()));
         user.setRole("STUDENT");
         user.setStudentId(student.getStudentId());
-        user.setStatus(1);
+        user.setStatus(1);//1:正常 0:禁用
         try {
             userMapper.insert(user);
         } catch (DuplicateKeyException e) {
@@ -90,7 +85,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public String sendCode(@Phone String phone) {
-        // 1. 60 秒内只能发一次（setIfAbsent 原子操作）
+        // 1. 60 秒内只能发一次
         Boolean first = redis.opsForValue()
                 .setIfAbsent(LIMIT_KEY + phone, "1", LIMIT_TTL);
         if (Boolean.FALSE.equals(first)) {
@@ -110,7 +105,6 @@ public class UserServiceImpl implements UserService {
     public User loginByCode(String phone, String code) {
         String key = CODE_KEY + phone;
         String saved = redis.opsForValue().get(key);
-
         if (saved == null) {
             throw new BusinessException(Code.QUERY_ERR, "验证码已过期，请重新获取");
         }
@@ -130,8 +124,4 @@ public class UserServiceImpl implements UserService {
         }
         return user;
     }
-
-
-
-
 }

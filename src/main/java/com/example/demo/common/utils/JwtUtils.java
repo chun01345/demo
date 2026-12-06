@@ -16,8 +16,6 @@ public class JwtUtils {
 
     public static final String TYPE_ACCESS = "access";
     public static final String TYPE_REFRESH = "refresh";
-
-    /** 签名密钥，生成与验证必须一致 */
     private static final String SECRET = "%#^DSHNBH23#$@J";
     public static String getToken(Map<String, String> claims, String type, long ttlSeconds) {
         Instant now = Instant.now();
@@ -34,6 +32,7 @@ public class JwtUtils {
     * 校验token合法性
     * */
     //双token实现，只认access类型的token
+    //拦截器调用
     public static DecodedJWT verify(String token, String expectedType) {
         DecodedJWT jwt = JWT.require(Algorithm.HMAC256(SECRET)).build().verify(token);
         if (!expectedType.equals(jwt.getClaim("type").asString())) {
@@ -44,10 +43,10 @@ public class JwtUtils {
     /*
     * 获取token信息
     * */
-    public static DecodedJWT getTokenInfo(String token){
-        DecodedJWT decodedJWT = JWT.require(Algorithm.HMAC256(SECRET)).build().verify(token);
-        return decodedJWT;
-    }
+//    public static DecodedJWT getTokenInfo(String token){
+//        DecodedJWT decodedJWT = JWT.require(Algorithm.HMAC256(SECRET)).build().verify(token);
+//        return decodedJWT;
+//    }
 
 
 

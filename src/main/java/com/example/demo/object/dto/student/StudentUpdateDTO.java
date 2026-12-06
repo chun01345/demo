@@ -1,53 +1,36 @@
-package com.example.demo.object.dto;
-
+package com.example.demo.object.dto.student;
 import com.example.demo.annotation.Phone;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
-
 import java.time.LocalDate;
 
-@Schema(description = "新增学生入参")
-public class StudentSaveDTO {
+@Schema(description = "修改学生入参")
+public class StudentUpdateDTO {
 
-    @Schema(description = "学号", example = "2024001")
-    @NotBlank(message = "学号不能为空")
-    @Size(max = 20, message = "学号长度不能超过 20")
+    @NotNull(message = "学生ID不能为空")
+    private Long studentId;
+
+    @NotBlank(message = "学号不能为空") @Size(max = 20)
     private String studentSno;
 
-    @Schema(description = "姓名", example = "张三")
-    @NotBlank(message = "姓名不能为空")
-    @Size(max = 50, message = "姓名长度不能超过 50")
+    @NotBlank(message = "姓名不能为空") @Size(max = 50)
     private String studentName;
 
-    @Schema(description = "年龄", example = "18")
-    @NotNull(message = "年龄不能为空")
-    @Min(value = 1, message = "年龄必须大于 0")
-    @Max(value = 150, message = "年龄不能超过 150")
+    @NotNull @Min(1) @Max(150)
     private Integer studentAge;
 
-    @Schema(description = "专业", example = "软件工程")
-    @Size(max = 50, message = "专业长度不能超过 50")
-    private String studentMajor;
-
-    @Schema(description = "入学日期", example = "2024-09-01")
-    @JsonFormat(pattern = "yyyy-MM-dd")
-    private LocalDate studentEnrollDate;
-
-    @Schema(description = "手机号", example = "13800138000")
+    @Size(max = 50) private String studentMajor;
+    @JsonFormat(pattern = "yyyy-MM-dd") private LocalDate studentEnrollDate;
     @Phone
     private String studentTelephone;
 
-    @Override
-    public String toString() {
-        return "StudentSaveDTO{" +
-                "studentSno='" + studentSno + '\'' +
-                ", studentName='" + studentName + '\'' +
-                ", studentAge=" + studentAge +
-                ", studentMajor='" + studentMajor + '\'' +
-                ", studentEnrollDate=" + studentEnrollDate +
-                ", studentTelephone='" + studentTelephone + '\'' +
-                '}';
+    public Long getStudentId() {
+        return studentId;
+    }
+
+    public void setStudentId(Long studentId) {
+        this.studentId = studentId;
     }
 
     public String getStudentSno() {
@@ -96,5 +79,18 @@ public class StudentSaveDTO {
 
     public void setStudentTelephone(String studentTelephone) {
         this.studentTelephone = studentTelephone;
+    }
+
+    @Override
+    public String toString() {
+        return "StudentUpdateDTO{" +
+                "studentId=" + studentId +
+                ", studentSno='" + studentSno + '\'' +
+                ", studentName='" + studentName + '\'' +
+                ", studentAge=" + studentAge +
+                ", studentMajor='" + studentMajor + '\'' +
+                ", studentEnrollDate=" + studentEnrollDate +
+                ", studentTelephone='" + studentTelephone + '\'' +
+                '}';
     }
 }

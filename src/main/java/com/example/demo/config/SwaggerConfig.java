@@ -37,9 +37,7 @@ public class SwaggerConfig {
                                 .description("登录接口返回的 accessToken，直接填值即可（不需要 Bearer 前缀）")));
     }
 
-    /**
-     * 默认所有接口都要 token；方法上标了 @SecurityRequirements 的除外。
-     */
+    //    实现直接在接口文档测试接口时自动加 token
     @Bean
     public OperationCustomizer tokenSecurityCustomizer() {
         return (operation, handlerMethod) -> {
