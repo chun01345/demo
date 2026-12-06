@@ -356,8 +356,8 @@ ttl demo:cache:course:list::all
 - **自调用不生效**：同类里 `this.getById()` 不经过代理，注解失效
 - **序列化**：Spring Boot 3 用 Jackson 2，选 `GenericJackson2JsonRedisSerializer`；如果以后升到 Boot 4 则要换成 `GenericJacksonJsonRedisSerializer`
 - **一致性**：先更新数据库，再删缓存；不要反过来
-- **Redis 必须先启动**：缓存接口依赖 Redis，没启动时查询会报连接失败；验证码登录也依赖它
-- 缓存异常默认会抛出，如果希望“缓存挂了也不影响查库”，需要自定义 `CacheErrorHandler`
+- **Redis 未启动时**：课程缓存读写会失败，但已由 `CacheErrorHandler` 降级为直接查库，接口仍可用；验证码登录强依赖 Redis，仍不可用
+- 已实现 `CacheErrorHandler`（`CacheConfig#errorHandler`）：Redis 不可用时只记 WARN 日志并回落数据库，接口不会 500
 
 ## 搜索（Elasticsearch）
 
