@@ -31,18 +31,15 @@ public class WebConfig implements WebMvcConfigurer {
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");//排除swagger
     }
 
-    //處理跨域請求
+    // 处理跨域请求：开发环境放行本机任意端口（Vite/Live Server 换端口不用改代码）
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-//        registry.addMapping("/**")
-//                .allowedOrigins("http://127.0.0.1:5500")
-//                .allowedMethods("*");
         registry.addMapping("/**")
-                .allowedOrigins("http://127.0.0.1:5500")
+                .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Content-Type", "Authorization", "token")
                 .allowCredentials(true)
-                .maxAge(3600);//缓存时间，单位为秒
+                .maxAge(3600);// 预检结果缓存时间，单位秒
     }
 
     /**
