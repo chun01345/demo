@@ -1,5 +1,10 @@
 package com.example.demo.config;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.CachingConfigurer;
@@ -18,6 +23,7 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 注解式缓存配置：
@@ -34,11 +40,10 @@ public class CacheConfig implements CachingConfigurer {
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory factory) {
-        // Boot 3 用 Jackson 2 序列化器，会写入类型信息，反序列化才能还原成 Course / List<Course>
-        GenericJackson2JsonRedisSerializer json = new GenericJackson2JsonRedisSerializer();
+        GenericJackson2JsonRedisSerializer json = jsonSerializer();
 
         RedisCacheConfiguration base = RedisCacheConfiguration.defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(30))                 // 默认 30 分钟
+                .entryTtl(Duration.ofMinutes(30).plusSeconds(ThreadLocalRandom.current().nextInt(60)))                 // 默认 30 分钟
                 .prefixCacheNameWith(KEY_PREFIX)
                 .serializeKeysWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(new StringRedisSerializer()))
@@ -50,11 +55,25 @@ public class CacheConfig implements CachingConfigurer {
         Map<String, RedisCacheConfiguration> perCache = new HashMap<>();
         perCache.put("course:list", base.entryTtl(Duration.ofMinutes(10)));
         perCache.put("course:item", base.entryTtl(Duration.ofMinutes(30)));
+        perCache.put("student:item", base.entryTtl(Duration.ofMinutes(30)));
 
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(base)
                 .withInitialCacheConfigurations(perCache)
                 .build();
+    }
+
+    /**
+     * 缓存值序列化器：JSON + 类型信息（能还原 Student / List<Course>），
+     * 并注册 JavaTimeModule，保证 LocalDate / LocalDateTime 能正常读写。
+     */
+    static GenericJackson2JsonRedisSerializer jsonSerializer() {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        mapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance,
+                ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY);
+        return new GenericJackson2JsonRedisSerializer(mapper);
     }
 
     /**

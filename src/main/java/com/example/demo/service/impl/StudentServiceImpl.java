@@ -1,7 +1,6 @@
 package com.example.demo.service.impl;
 
 
-import cn.hutool.core.util.StrUtil;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
@@ -14,17 +13,15 @@ import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
 import com.example.demo.mapper.StudentMapper;
 import com.example.demo.service.StudentService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 
 
@@ -35,21 +32,11 @@ import java.util.List;
 @Transactional
 public class StudentServiceImpl implements StudentService {
 
-    /** 学生详情缓存：key 前缀与 TTL */
-    private static final String STUDENT_CACHE_PREFIX = "demo:cache:student:item:";
-    private static final Duration STUDENT_CACHE_TTL = Duration.ofMinutes(30);
-
     @Autowired
     private StudentMapper studentMapper;
 
     @Autowired
     private ApplicationEventPublisher publisher;
-
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
 
 
@@ -68,51 +55,33 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
+    @CacheEvict(cacheNames = "student:item", key = "#student.studentId")
     public boolean update(Student student) {
         if (studentMapper.update(student) == 0) {
             throw new BusinessException(Code.UPDATE_ERR, "要更新的学生不存在");
         }
-        cacheDelete(STUDENT_CACHE_PREFIX + student.getStudentId());
         publisher.publishEvent(new StudentSavedEvent(student));
         return true;
     }
 
 
     @Override
+    @CacheEvict(cacheNames = "student:item", key = "#id")
     public boolean delete(int id) {
         if (studentMapper.deleteById(id) == 0) {
             throw new BusinessException(Code.DELETE_ERR, "要删除的学生不存在");
         }
-        cacheDelete(STUDENT_CACHE_PREFIX + id);
         publisher.publishEvent(new StudentDeletedEvent((long) id));
         return true;
     }
 
 
     @Override
+    @Cacheable(cacheNames = "student:item", key = "#id")
     public Student getById(int id) {
-        String key = STUDENT_CACHE_PREFIX + id;
-
-        String cached = cacheGet(key);
-        if (StrUtil.isNotBlank(cached)) {
-            try {
-                return objectMapper.readValue(cached, Student.class);
-            } catch (JsonProcessingException e) {
-                // 缓存格式不对（比如改过实体字段）：删掉，回源查库
-                log.warn("学生缓存反序列化失败，回源查库 key={} reason={}", key, e.getMessage());
-                cacheDelete(key);
-            }
-        }
-
         Student student = studentMapper.findById(id);
         if (student == null) {
             throw new BusinessException(Code.QUERY_ERR, "学生不存在");
-        }
-
-        try {
-            cacheSet(key, objectMapper.writeValueAsString(student));
-        } catch (JsonProcessingException e) {
-            log.warn("学生缓存写入失败 key={} reason={}", key, e.getMessage());
         }
         return student;
     }
@@ -173,32 +142,5 @@ public class StudentServiceImpl implements StudentService {
             throw new BusinessException(Code.QUERY_ERR, "学生不存在");
         }
         return detail;
-    }
-
-    // ==================== 缓存读写（Redis 不可用时降级，不影响主流程） ====================
-
-    private String cacheGet(String key) {
-        try {
-            return stringRedisTemplate.opsForValue().get(key);
-        } catch (Exception e) {
-            log.warn("学生缓存读取失败，降级查库 key={} reason={}", key, e.getMessage());
-            return null;
-        }
-    }
-
-    private void cacheSet(String key, String value) {
-        try {
-            stringRedisTemplate.opsForValue().set(key, value, STUDENT_CACHE_TTL);
-        } catch (Exception e) {
-            log.warn("学生缓存写入失败 key={} reason={}", key, e.getMessage());
-        }
-    }
-
-    private void cacheDelete(String key) {
-        try {
-            stringRedisTemplate.delete(key);
-        } catch (Exception e) {
-            log.warn("学生缓存删除失败 key={} reason={}", key, e.getMessage());
-        }
     }
 }
