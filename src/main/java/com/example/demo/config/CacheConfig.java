@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
@@ -43,7 +44,7 @@ public class CacheConfig implements CachingConfigurer {
         GenericJackson2JsonRedisSerializer json = jsonSerializer();
 
         RedisCacheConfiguration base = RedisCacheConfiguration.defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(30).plusSeconds(ThreadLocalRandom.current().nextInt(60)))                 // 默认 30 分钟
+                .entryTtl(jitterTtl(Duration.ofMinutes(30), 300))   // 默认 30 分钟，每条随机 +0~300 秒
                 .prefixCacheNameWith(KEY_PREFIX)
                 .serializeKeysWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(new StringRedisSerializer()))
@@ -51,16 +52,26 @@ public class CacheConfig implements CachingConfigurer {
                         .fromSerializer(json))
                 .disableCachingNullValues();
 
-        // 不同缓存不同 TTL：列表变得快，10 分钟；详情 30 分钟
+        // 不同缓存不同 TTL：列表变得快，10 分钟；详情 30 分钟；每条写入时再加随机抖动
         Map<String, RedisCacheConfiguration> perCache = new HashMap<>();
-        perCache.put("course:list", base.entryTtl(Duration.ofMinutes(10)));
-        perCache.put("course:item", base.entryTtl(Duration.ofMinutes(30)));
-        perCache.put("student:item", base.entryTtl(Duration.ofMinutes(30)));
+        perCache.put("course:list", base.entryTtl(jitterTtl(Duration.ofMinutes(10), 120)));
+        perCache.put("course:item", base.entryTtl(jitterTtl(Duration.ofMinutes(30), 300)));
+        perCache.put("student:item", base.entryTtl(jitterTtl(Duration.ofMinutes(30), 300)));
 
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(base)
                 .withInitialCacheConfigurations(perCache)
                 .build();
+    }
+
+    /**
+     * 在基础 TTL 上随机加 0~jitterSeconds 秒。
+     * <p>
+     * 注意用的是 {@link RedisCacheWriter.TtlFunction}（每次 put 都会调用），
+     * 而不是在启动时算一次，这样同一批写入的 key 过期时间才会真正分散，避免雪崩。
+     */
+    static RedisCacheWriter.TtlFunction jitterTtl(Duration base, int jitterSeconds) {
+        return (key, value) -> base.plusSeconds(ThreadLocalRandom.current().nextInt(jitterSeconds + 1));
     }
 
     /**
