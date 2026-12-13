@@ -13,7 +13,9 @@
 | JWT | java-jwt 4.6.2 |
 | 密码加密 | hutool BCrypt 5.8.48 |
 | 缓存 | Spring Cache + Redis（Lettuce 连接池） |
-| 搜索 | Spring Data Elasticsearch |
+| 搜索 | Spring Data Elasticsearch 5.5 |
+| 分词插件 | analysis-ik（外部插件，版本需与 ES 一致） |
+| 连接池 | HikariCP（数据源）、commons-pool2（Redis） |
 | 代码简化 | Lombok |
 | API 文档 | springdoc-openapi 2.8.17 |
 | 构建 | Maven |
@@ -26,42 +28,50 @@
 
 ```
 src/main/java/com/example/demo/
-├── DemoApplication.java              启动类（@MapperScan("com.example.demo.mapper")）
+├── DemoApplication.java          启动类（@MapperScan + @EnableCaching）
 ├── annotation/
-│   ├── Phone.java                    自定义手机号校验注解（FIELD + PARAMETER）
-│   └── validation/PhoneValidator.java 校验器：11 位数字，13/14/15/17/18/19 开头
+│   ├── Phone.java                手机号校验注解（FIELD + PARAMETER）
+│   ├── validation/PhoneValidator.java  校验器：11 位数字，13/14/15/17/18/19 开头
+│   └── Role.java                 角色注解，拦截器据此做鉴权
 ├── common/
-│   ├── Code.java                     响应码常量
-│   ├── Result.java                   统一响应体 {code, msg, data}
-│   ├── PageResult.java               分页结构 {total, page, size, totalPages, list}
-│   ├── ResultControllerAdvice.java   全局异常处理（异常 → HTTP 状态码 + 统一响应）
-│   ├── interceptors/JwtInterceptor.java  登录拦截器：校验 token，失败返回 401
-│   └── utils/JwtUtils.java           生成 / 校验 JWT
+│   ├── Code.java                 响应码常量（200 / 400 / 401 / 403 / 404 / 500）
+│   ├── Result.java               统一响应体 {code, msg, data}
+│   ├── PageResult.java           分页结构 {total, page, size, totalPages, list}
+│   ├── ResultControllerAdvice.java  全局异常处理（异常 → HTTP 状态码 + 统一响应）
+│   ├── interceptors/JwtInterceptor.java  登录拦截器：校验 token 与角色
+│   └── utils/JwtUtils.java       生成 / 校验 JWT 双令牌
 ├── config/
-│   ├── SwaggerConfig.java            OpenAPI 文档信息
-│   └── WebConfig.java                注册拦截器、全局 CORS、/uploads/** 静态映射
-├── controller/
-│   ├── StudentController.java        学生接口 + 登录 + 注册（DTO 入参、VO 出参）
-│   ├── CourseController.java         课程接口
-│   └── UploadPhotoController.java    图片上传接口（返回可访问 URL）
-├── entity/
-│   ├── Student.java                  学生实体（与 student 表对应）
-│   └── Course.java                   课程实体（与 course 表对应）
-├── exception/                        业务异常 / 参数异常 / 系统异常
-├── mapper/                           StudentMapper、CourseMapper（接口）
+│   ├── CacheConfig.java          Redis 缓存：TTL 抖动、JSON 序列化、异常降级
+│   ├── SwaggerConfig.java        OpenAPI 文档信息 + Bearer 认证
+│   └── WebConfig.java            拦截器、全局 CORS、/uploads/** 静态映射、/api/v1 前缀
+├── controller/                   6 个，按资源划分
+│   ├── StudentController.java    学生 CRUD、分页、详情（DTO 入参、VO 出参）
+│   ├── CourseController.java     课程 CRUD
+│   ├── UserController.java       登录、注册、刷新令牌、验证码
+│   ├── MeController.java         学生个人中心：我的课程、选课、退课
+│   ├── StudentSearchController.java  基于 ES 的搜索与索引重建
+│   └── UploadPhotoController.java   图片上传（返回可访问 URL）
+├── entity/                       Student / Course / User
+├── es/                           Elasticsearch 旁路，MySQL 仍是主库
+│   ├── StudentDoc.java           索引文档：姓名/专业 ik_max_word，学号 keyword
+│   ├── StudentSearchRepository.java
+│   ├── StudentSearchService.java / StudentSearchServiceImpl.java  NativeQuery + 高亮 + 重建索引
+│   ├── StudentSavedEvent.java / StudentDeletedEvent.java  领域事件
+│   └── StudentSearchSyncListener.java  @TransactionalEventListener(AFTER_COMMIT)
+├── exception/                    BusinessException / ParamException / SystemException
+├── mapper/                       Student / Course / User / Enrollment（接口）
 ├── object/
-│   ├── dto/                          登录、学生、课程的 Save/Update/Query DTO
-│   ├── vo/                           StudentVO、StudentCourseVO、CourseVO
-│   └── converter/StudentandCourseConverter.java   DTO/VO 与 Entity 的转换
-└── service/                          接口 + impl 实现（业务校验在 Service 层）
+│   ├── dto/                      course、login、student 三组入参（Save/Update/Query）
+│   ├── vo/                       StudentVO、StudentCourseVO、StudentDetailVO、CourseVO 等 6 个
+│   └── converter/                StudentandCourseConverter、RegisterConverter
+└── service/                      5 组接口 + impl（Student / Course / User / Enrollment / UploadPhoto）
 
 src/main/resources/
-├── application.yml                   数据源 + MyBatis + 上传目录配置
-├── logback.xml                       日志配置
-├── mapper/StudentMapper.xml          学生 SQL（resultMap、分页、三表联查、登录查询）
-├── mapper/CourseMapper.xml           课程 SQL
-├── static/cors-test.html             跨域 + JWT 验证页
-└── sql/                              建表与初始化脚本
+├── application.yml               数据源 + Redis + ES + MyBatis + 上传目录
+├── logback.xml                   日志配置
+├── mapper/                       4 个 MyBatis XML：Student / Course / User / Enrollment
+├── sql/                          建表与初始化脚本：course / student / user / student_course
+└── static/cors-test.html         跨域 + JWT 验证页
 ```
 
 ## 数据库
@@ -164,7 +174,7 @@ Content-Type: application/json
 
 ```json
 {
-  "code": 40001,
+  "code": 200,
   "msg": "登录成功",
   "data": {
     "tokenType": "Bearer",
@@ -382,7 +392,7 @@ spring:
 
 | 方法 | 路径 | 需登录 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/api/v1/search/api/v1/students?keyword=张&pageNum=1&pageSize=10` | 是 | 关键字搜索，返回 total + 高亮列表 |
+| GET | `/api/v1/search/students?keyword=张&pageNum=1&pageSize=10` | 是 | 关键字搜索，返回 total + 高亮列表 |
 | POST | `/api/v1/search/rebuild` | 是 | 全量重建索引，返回同步条数 |
 
 ### 4. 注意
@@ -460,29 +470,19 @@ spring:
 所有接口返回同一结构：
 
 ```json
-{ "code": 20014, "msg": "查询成功", "data": {} }
+{ "code": 200, "msg": "查询成功", "data": {} }
 ```
 
-HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表达具体业务结果。
+`code` 与 HTTP 状态码同义：200 成功，4xx / 5xx 失败，具体原因看 `msg`。
 
-| HTTP | 场景 |
-| --- | --- |
-| 200 | 请求处理成功（含业务成功） |
-| 400 | 参数校验失败、参数格式错误、业务规则不通过（学生不存在、学号重复等） |
-| 401 | 未登录、token 无效或已过期 |
-| 500 | 系统异常、数据库异常，不暴露堆栈 |
-
-业务码：
-
-| code | 含义 |
-| --- | --- |
-| 20011 / 20012 / 20013 / 20014 | 新增 / 删除 / 修改 / 查询成功 |
-| 20015 / 20016 / 20017 / 20018 | 新增 / 删除 / 修改 / 查询失败 |
-| 40001 | 登录成功 |
-| 400 | 参数校验 / 参数格式错误 / 参数规则不通过 |
-| 401 | 未授权 |
-| 50001 | 数据库操作失败 |
-| 99999 | 未预期异常（兜底） |
+| code | HTTP | 场景 |
+| --- | --- | --- |
+| 200 | 200 | 成功（查询 / 新增 / 修改 / 删除 / 登录 / 上传） |
+| 400 | 400 | 参数校验、业务规则不通过（学号重复、外键冲突、密码错误等） |
+| 401 | 401 | 未登录、token 无效或已过期 |
+| 403 | 403 | 角色不足，无权限访问 |
+| 404 | 404 | 资源或接口不存在 |
+| 500 | 500 | 系统 / 数据库异常，不暴露堆栈 |
 
 失败示例：
 
@@ -494,7 +494,7 @@ HTTP 状态码与业务 `code` 分离：状态码表达请求成败，`code` 表
 
 ```json
 {
-  "code": 20014,
+  "code": 200,
   "msg": "查询成功",
   "data": {
     "total": 11,
