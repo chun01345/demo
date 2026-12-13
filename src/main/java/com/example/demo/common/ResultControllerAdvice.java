@@ -1,9 +1,9 @@
 package com.example.demo.common;
 
 
+import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.example.demo.exception.BusinessException;
-import com.example.demo.exception.ParamException;
 import com.example.demo.exception.SystemException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -13,6 +13,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -57,10 +59,11 @@ public class ResultControllerAdvice {
     }
 
     /** 数据库异常 → 500 */
+
     @ExceptionHandler(DataAccessException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> dataAccess(DataAccessException ex) {
-        log.warn("请求体解析失败: {}", ex.getMostSpecificCause().getMessage());
+        log.error("数据库异常: {}", ex.getMostSpecificCause().getMessage(), ex);
         return Result.fail(Code.SYSTEM_ERR, "数据库操作失败");
     }
 
@@ -96,6 +99,21 @@ public class ResultControllerAdvice {
         return Result.fail(404, "接口不存在");
     }
 
+    /** 请求方法不支持 → 405 */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
+    public Result<Void> methodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        log.warn("请求方法不支持 method={} supported={}", ex.getMethod(), ex.getSupportedHttpMethods());
+        return Result.fail(405, "不支持的请求方法: " + ex.getMethod());
+    }
+
+    /** Content-Type 不支持 → 415 */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+    public Result<Void> mediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        return Result.fail(415, "不支持的 Content-Type: " + ex.getContentType());
+    }
+
     // token 验签失败 / 类型不匹配（如用 access 换 token）
     @ExceptionHandler(JWTVerificationException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
@@ -115,17 +133,19 @@ public class ResultControllerAdvice {
         return Result.fail(400, "文件超过大小限制");
     }
 
-    // 表单里没有 file 字段
-    @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class})
+    /** 表单里没有 file 字段（上传接口专用）→ 400 */
+    @ExceptionHandler(MissingServletRequestPartException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result<Void> missingFile(Exception ex) {
-        log.warn("缺少文件参数 file", ex);
-        return Result.fail(400, "缺少文件参数 file");
+    public Result<Void> missingPart(MissingServletRequestPartException ex) {
+        return Result.fail(400, "缺少文件参数 " + ex.getRequestPartName());
     }
 
-    @ExceptionHandler(ParamException.class)
+    /** 缺少 @RequestParam 参数 → 400 */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result<Void> param(ParamException ex) {
-        return Result.fail(ex.getCode(), ex.getMessage());
+    public Result<Void> missingParam(MissingServletRequestParameterException ex) {
+        return Result.fail(400, "缺少参数 " + ex.getParameterName());
     }
+
+
 }

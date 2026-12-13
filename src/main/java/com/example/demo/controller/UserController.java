@@ -30,7 +30,8 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/users")
-public class UserController {
+public class
+UserController {
     /** access 有效期：2 小时 */
     private static final long ACCESS_TTL = 2 * 3600L;
     /** refresh 有效期：7 天 */
@@ -46,7 +47,7 @@ public class UserController {
         User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());
         Map<String, Object> data = issueTokens(user);
         log.info("用户登录成功 userId={} role={}", user.getId(), user.getRole());
-        return new Result<>(Code.LOGIN_OK, "登录成功", data);
+        return new Result<>(Code.SUCCESS, "登录成功", data);
     }
 
     @Operation(summary = "注册学生账号")
@@ -54,7 +55,7 @@ public class UserController {
     @PostMapping("/register")
     public Result<Void> register(@Valid @RequestBody RegisterDTO dto) {
         userService.register(dto);
-        return new Result<>(Code.SAVE_OK, "注册成功");
+        return new Result<>(Code.SUCCESS, "注册成功");
     }
 
     @Operation(summary = "刷新 access token")

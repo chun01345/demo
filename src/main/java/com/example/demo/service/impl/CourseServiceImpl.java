@@ -30,7 +30,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public void save(Course course) {
         if (courseMapper.save(course) == 0) {
-            throw new BusinessException(Code.SAVE_ERR, "保存课程失败");
+            throw new BusinessException(Code.PARAM_ERR, "保存课程失败");
         }
     }
 
@@ -41,7 +41,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public boolean update(Course course) {
         if (courseMapper.update(course) == 0) {
-            throw new BusinessException(Code.UPDATE_ERR, "要更新的课程不存在");
+            throw new BusinessException(Code.PARAM_ERR, "要更新的课程不存在");
         }
         return true;
     }
@@ -57,10 +57,10 @@ public class CourseServiceImpl implements CourseService {
             rows = courseMapper.deleteById(id);
         } catch (DataIntegrityViolationException e) {
             // 外键约束：还有学生选这门课
-            throw new BusinessException(Code.DELETE_ERR, "该课程还有学生选修，不能删除");
+            throw new BusinessException(Code.PARAM_ERR, "该课程还有学生选修，不能删除");
         }
         if (rows == 0) {
-            throw new BusinessException(Code.DELETE_ERR, "要删除的课程不存在");
+            throw new BusinessException(Code.PARAM_ERR, "要删除的课程不存在");
         }
         return true;
     }
@@ -70,7 +70,7 @@ public class CourseServiceImpl implements CourseService {
     public Course getById(Long id) {
         Course course = courseMapper.findById(id);
         if (course == null) {
-            throw new BusinessException(Code.QUERY_ERR, "课程不存在");
+            throw new BusinessException(Code.PARAM_ERR, "课程不存在");
         }
         return course;
     }

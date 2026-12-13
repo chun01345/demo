@@ -7,7 +7,6 @@ import com.example.demo.entity.Student;
 import com.example.demo.es.StudentDeletedEvent;
 import com.example.demo.es.StudentSavedEvent;
 import com.example.demo.exception.BusinessException;
-import com.example.demo.exception.ParamException;
 import com.example.demo.object.dto.student.StudentQueryDTO;
 import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
@@ -18,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,38 +50,63 @@ public class StudentServiceImpl implements StudentService {
             }
             return ok;
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(Code.SAVE_ERR, "学号已存在");
+            // student 表有 uk_sno / uk_phone 两个唯一键，靠异常信息区分是哪个冲突
+            String msg = String.valueOf(e.getMessage()).contains("uk_phone")
+                    ? "手机号已被使用"
+                    : "学号已存在";
+            throw new BusinessException(Code.PARAM_ERR, msg);
         }
     }
 
     @Override
+    // 更新学生时，清除缓存
     @CacheEvict(cacheNames = "student:item", key = "#student.studentId")
     public boolean update(Student student) {
         if (studentMapper.update(student) == 0) {
-            throw new BusinessException(Code.UPDATE_ERR, "要更新的学生不存在");
+            throw new BusinessException(Code.PARAM_ERR, "要更新的学生不存在");
         }
-        publisher.publishEvent(new StudentSavedEvent(student));
+        // DTO 里没传的字段是 null，直接用会把 ES 里的旧值覆盖掉；重读整行再发事件
+        Student latest = studentMapper.findById(student.getStudentId().intValue());
+        if (latest != null) {
+            publisher.publishEvent(new StudentSavedEvent(latest));
+        }
         return true;
     }
 
 
     @Override
+// 删除学生时，清除缓存
     @CacheEvict(cacheNames = "student:item", key = "#id")
     public boolean delete(int id) {
-        if (studentMapper.deleteById(id) == 0) {
-            throw new BusinessException(Code.DELETE_ERR, "要删除的学生不存在");
+        try {
+            if (studentMapper.deleteById(id) == 0) {
+                throw new BusinessException(Code.PARAM_ERR, "要删除的学生不存在");
+            }
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(Code.PARAM_ERR, conflictMessage(e));
         }
         publisher.publishEvent(new StudentDeletedEvent((long) id));
         return true;
     }
 
+    /** 外键冲突 → 翻译成前端能看懂的原因 */
+    private String conflictMessage(DataIntegrityViolationException e) {
+        String detail = String.valueOf(e.getMostSpecificCause().getMessage());
+        if (detail.contains("fk_user_student")) {
+            return "该学生已绑定登录账号，请先删除账号";
+        }
+        if (detail.contains("student_course_ibfk_1")) {
+            return "该学生还有选课记录，请先退课";
+        }
+        return "该学生存在关联数据，无法删除";
+    }
 
     @Override
     @Cacheable(cacheNames = "student:item", key = "#id")
     public Student getById(int id) {
         Student student = studentMapper.findById(id);
         if (student == null) {
-            throw new BusinessException(Code.QUERY_ERR, "学生不存在");
+            throw new BusinessException(Code.PARAM_ERR, "学生不存在");
         }
         return student;
     }
@@ -114,7 +139,7 @@ public class StudentServiceImpl implements StudentService {
             query.setPageSize(10);
         }
         if (query.getPageSize() > 100) {
-            throw new ParamException("每页最多 100 条");
+            throw BusinessException.param("每页最多 100 条");
         }
 
         long total = studentMapper.count(query);
@@ -139,7 +164,7 @@ public class StudentServiceImpl implements StudentService {
     public StudentDetailVO getDetail(int studentId) {
         StudentDetailVO detail = studentMapper.findDetailById(studentId);
         if (detail == null) {
-            throw new BusinessException(Code.QUERY_ERR, "学生不存在");
+            throw new BusinessException(Code.PARAM_ERR, "学生不存在");
         }
         return detail;
     }

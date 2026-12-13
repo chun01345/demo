@@ -14,9 +14,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-/**
- * 缓存序列化：JSON 带类型信息，且支持 LocalDate / LocalDateTime。
- */
 class CacheSerializationTest {
 
     private final RedisSerializer<Object> serializer = CacheConfig.jsonSerializer();
@@ -33,7 +30,7 @@ class CacheSerializationTest {
         s.setStudentEnrollDate(LocalDate.of(2024, 9, 1));
         s.setCreateTime(LocalDateTime.of(2024, 9, 1, 10, 0));
 
-        Object back = serializer.deserialize(serializer.serialize(s));
+        Object back = serializer.deserialize(serializer.serialize(s));// 往返
 
         assertInstanceOf(Student.class, back);
         Student got = (Student) back;

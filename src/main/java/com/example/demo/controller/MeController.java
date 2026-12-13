@@ -35,14 +35,14 @@ public class MeController {
     @Operation(summary = "我的课程与成绩")
     @GetMapping("/courses")
     public Result<List<StudentCourseVO>> myCourses(HttpServletRequest request) {
-        return new Result<>(Code.QUERY_OK, "查询成功",
+        return new Result<>(Code.SUCCESS, "查询成功",
                 enrollmentService.myCourses(currentStudentId(request)));
     }
 
     @Operation(summary = "可选课程（含是否已选）")
     @GetMapping("/courses/available")
     public Result<List<CourseOptionVO>> available(HttpServletRequest request) {
-        return new Result<>(Code.QUERY_OK, "查询成功",
+        return new Result<>(Code.SUCCESS, "查询成功",
                 enrollmentService.listAvailable(currentStudentId(request)));
     }
 
@@ -50,20 +50,20 @@ public class MeController {
     @PostMapping("/courses/{courseId}")
     public Result<Void> enroll(HttpServletRequest request, @PathVariable Long courseId) {
         enrollmentService.enroll(currentStudentId(request), courseId);
-        return new Result<>(Code.SAVE_OK, "选课成功");
+        return new Result<>(Code.SUCCESS, "选课成功");
     }
 
     @Operation(summary = "退课")
     @DeleteMapping("/courses/{courseId}")
     public Result<Void> drop(HttpServletRequest request, @PathVariable Long courseId) {
         enrollmentService.drop(currentStudentId(request), courseId);
-        return new Result<>(Code.DELETE_OK, "退课成功");
+        return new Result<>(Code.SUCCESS, "退课成功");
     }
 
     private Long currentStudentId(HttpServletRequest request) {
         Object value = request.getAttribute("studentId");
         if (value == null) {
-            throw new BusinessException(Code.QUERY_ERR, "当前账号未绑定学生信息");
+            throw new BusinessException(Code.PARAM_ERR, "当前账号未绑定学生信息");
         }
         return Long.valueOf(value.toString());
     }

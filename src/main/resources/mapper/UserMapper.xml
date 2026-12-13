@@ -30,12 +30,6 @@
         values (#{username}, #{password}, #{role}, #{studentId}, coalesce(#{status}, 1))
     </insert>
 
-    <update id="updatePassword">
-        update `user`
-        set password = #{password}
-        where id = #{id}
-    </update>
-
     <select id="findByPhone" resultMap="UserMap">
         select u.id, u.username, u.password, u.role, u.student_id, u.status
         from `user` u

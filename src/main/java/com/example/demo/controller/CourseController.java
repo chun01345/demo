@@ -28,14 +28,14 @@ public class CourseController {
     @Operation(summary = "查询所有课程")
     @GetMapping
     public Result<List<CourseVO>> findAll() {
-        return new Result<>(Code.QUERY_OK, "查询成功",
+        return new Result<>(Code.SUCCESS, "查询成功",
                 StudentandCourseConverter.toCourseVOList(courseService.listAll()));
     }
 
     @Operation(summary = "通过ID查询课程")
     @GetMapping("/{id}")
     public Result<CourseVO> getById(@PathVariable Long id) {
-        return new Result<>(Code.QUERY_OK, "查询成功",
+        return new Result<>(Code.SUCCESS, "查询成功",
                 StudentandCourseConverter.toVO(courseService.getById(id)));
     }
 
@@ -43,20 +43,20 @@ public class CourseController {
     @PostMapping
     public Result<Void> save(@Valid @RequestBody CourseSaveDTO dto) {
         courseService.save(StudentandCourseConverter.toEntity(dto));
-        return new Result<>(Code.SAVE_OK, "保存成功");
+        return new Result<>(Code.SUCCESS, "保存成功");
     }
 
     @Operation(summary = "更新课程")
     @PutMapping
     public Result<Void> update(@Valid @RequestBody CourseUpdateDTO dto) {
         courseService.update(StudentandCourseConverter.toEntity(dto));
-        return new Result<>(Code.UPDATE_OK, "更新成功");
+        return new Result<>(Code.SUCCESS, "更新成功");
     }
 
     @Operation(summary = "通过ID删除课程")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         courseService.delete(id);
-        return new Result<>(Code.DELETE_OK, "删除成功");
+        return new Result<>(Code.SUCCESS, "删除成功");
     }
 }

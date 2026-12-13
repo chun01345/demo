@@ -1,5 +1,7 @@
 package com.example.demo.exception;
 
+import com.example.demo.common.Code;
+
 public class BusinessException extends RuntimeException{
     private Integer code;
 
@@ -16,5 +18,9 @@ public class BusinessException extends RuntimeException{
         super(message, cause);
         this.code = code;
     }
-}
 
+    /** 参数 / 业务校验失败（HTTP 400） */
+    public static BusinessException param(String message) {
+        return new BusinessException(Code.PARAM_ERR, message);
+    }
+}

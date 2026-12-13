@@ -26,12 +26,6 @@ public class JwtInterceptor implements HandlerInterceptor {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private final StringRedisTemplate stringRedisTemplate;
-
-    public JwtInterceptor(StringRedisTemplate stringRedisTemplate) {
-        this.stringRedisTemplate = stringRedisTemplate;
-    }
-
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
@@ -92,20 +86,13 @@ public class JwtInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 解析请求里的 token：
-     * 1. Authorization: Bearer <token>
-     * 2. token: <token>（兼容旧前端）
-     * 3. ?token=xxx（方便浏览器调试）
+     * 解析请求里的 token：只认标准的 Authorization: Bearer <token>
      */
     private String resolveToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
             return header.substring(7).trim();
         }
-        String token = request.getHeader("token");
-        if (token == null || token.isBlank()) {
-            token = request.getParameter("token");
-        }
-        return token;
+        return null;
     }
 }

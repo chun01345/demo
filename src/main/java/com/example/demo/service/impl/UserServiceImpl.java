@@ -7,10 +7,10 @@ import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.User;
 import com.example.demo.exception.BusinessException;
-import com.example.demo.mapper.StudentMapper;
 import com.example.demo.mapper.UserMapper;
-import com.example.demo.object.converter.RegisterConverter;
+import com.example.demo.object.converter.StudentandCourseConverter;
 import com.example.demo.object.dto.login.RegisterDTO;
+import com.example.demo.service.StudentService;
 import com.example.demo.service.UserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -33,13 +33,15 @@ public class UserServiceImpl implements UserService {
     private static final String LIMIT_KEY = "login:limit:";
     private static final Duration CODE_TTL = Duration.ofMinutes(5);
     private static final Duration LIMIT_TTL = Duration.ofSeconds(60);
+    private static final String FAIL_KEY = "login:code:fail:";
+    private static final int MAX_FAIL = 5;
+    private static final Duration FAIL_TTL = Duration.ofMinutes(10);
 
 
     @Autowired
     private UserMapper userMapper;
-
     @Autowired
-    private StudentMapper studentMapper;
+    private StudentService studentService;
     @Resource
     private StringRedisTemplate redis;
 
@@ -51,7 +53,7 @@ public class UserServiceImpl implements UserService {
                 || Integer.valueOf(STATUS_DISABLED).equals(user.getStatus())
                 || !BCrypt.checkpw(password, user.getPassword())) {
             log.warn("登录失败 userName={}", userName);
-            throw new BusinessException(Code.QUERY_ERR, "用户名或密码错误");
+            throw new BusinessException(Code.PARAM_ERR, "用户名或密码错误");
         }
         return user;
     }
@@ -60,14 +62,11 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void register(RegisterDTO dto) {
         // 1. 先建学生（学生表不存密码）
-        Student student = RegisterConverter.toEntity(dto);
-        try {
-            studentMapper.register(student);
-        } catch (DuplicateKeyException e) {
-            throw new BusinessException(Code.SAVE_ERR, "学号已存在");
+        Student student = StudentandCourseConverter.toEntity(dto);
+        if (!studentService.register(student)) {
+            throw new BusinessException(Code.PARAM_ERR, "学生信息保存失败");
         }
-
-        // 2. 再建账号：登录名 = 学号，密码 BCrypt 加密
+        // 2. 再建账号：登录名 = 学号，密码BCrypt加密
         User user = new User();
         user.setUsername(dto.getStudentSno());
         user.setPassword(BCrypt.hashpw(dto.getPassword(), BCrypt.gensalt()));
@@ -77,7 +76,7 @@ public class UserServiceImpl implements UserService {
         try {
             userMapper.insert(user);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(Code.SAVE_ERR, "账号已存在");
+            throw new BusinessException(Code.PARAM_ERR, "账号已存在");
         }
         log.info("注册成功 userName={} studentId={}", user.getUsername(), student.getStudentId());
     }
@@ -96,20 +95,30 @@ public class UserServiceImpl implements UserService {
         String code = RandomUtil.randomNumbers(6);
         redis.opsForValue().set(CODE_KEY + phone, code, CODE_TTL);
         log.info("验证码已生成 phone={} code={}", phone, code);
-
         // 演示环境直接把验证码返回给前端；生产环境应调用短信服务商，不要把 code 返回
         return code;
     }
 
     @Override
     public User loginByCode(String phone, String code) {
+        String failKey = FAIL_KEY + phone;
+
+        String fail = redis.opsForValue().get(failKey);
+        if (fail != null && Integer.parseInt(fail) >= MAX_FAIL) {
+            throw new BusinessException(Code.PARAM_ERR, "验证码错误次数过多，请 10 分钟后再试");
+        }
+
         String key = CODE_KEY + phone;
         String saved = redis.opsForValue().get(key);
         if (saved == null) {
-            throw new BusinessException(Code.QUERY_ERR, "验证码已过期，请重新获取");
+            throw new BusinessException(Code.PARAM_ERR, "验证码已过期，请重新获取");
         }
         if (!saved.equals(code)) {
-            throw new BusinessException(Code.QUERY_ERR, "验证码错误");
+            Long times = redis.opsForValue().increment(failKey); // 增加失败次数
+            if (times != null && times == 1L) {
+                redis.expire(failKey, FAIL_TTL);   // 第一次失败才设过期
+            }
+            throw new BusinessException(Code.PARAM_ERR, "验证码错误");
         }
 
         // 用完立即删除，保证一次性
@@ -117,10 +126,10 @@ public class UserServiceImpl implements UserService {
 
         User user = userMapper.findByPhone(phone);
         if (user == null) {
-            throw new BusinessException(Code.QUERY_ERR, "该手机号未注册");
+            throw new BusinessException(Code.PARAM_ERR, "该手机号未注册");
         }
         if (Integer.valueOf(0).equals(user.getStatus())) {
-            throw new BusinessException(Code.QUERY_ERR, "账号已被禁用");
+            throw new BusinessException(Code.PARAM_ERR, "账号已被禁用");
         }
         return user;
     }

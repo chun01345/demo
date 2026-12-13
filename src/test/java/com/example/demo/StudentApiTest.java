@@ -87,7 +87,7 @@ class StudentApiTest {
                         .content("{\"userName\":\"2024001\",\"password\":\"123456\"}"
                                 .getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(40001))
+                .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.data.refreshToken").isNotEmpty());
     }
@@ -100,7 +100,7 @@ class StudentApiTest {
                         .content("{\"userName\":\"2024001\",\"password\":\"wrong\"}"
                                 .getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(20018));
+                .andExpect(jsonPath("$.code").value(400));
     }
 
     @Test
@@ -109,7 +109,7 @@ class StudentApiTest {
         mockMvc.perform(get("/api/v1/students")
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(20014))//解析为json对象获取对应的数据
+                .andExpect(jsonPath("$.code").value(200))//解析为json对象获取对应的数据
                 .andExpect(jsonPath("$.data").isArray());//解析为json对象获取对应的数据
     }
 
@@ -173,7 +173,7 @@ class StudentApiTest {
         mockMvc.perform(get("/api/v1/me/courses")
                         .header("Authorization", "Bearer " + studentToken()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(20014));
+                .andExpect(jsonPath("$.code").value(200));
     }
 
     @Test

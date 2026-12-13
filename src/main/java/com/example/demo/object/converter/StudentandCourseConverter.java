@@ -6,7 +6,6 @@ import com.example.demo.entity.Student;
 import com.example.demo.object.dto.course.CourseSaveDTO;
 import com.example.demo.object.dto.course.CourseUpdateDTO;
 import com.example.demo.object.dto.login.RegisterDTO;
-import com.example.demo.object.dto.student.StudentQueryDTO;
 import com.example.demo.object.dto.student.StudentUpdateDTO;
 import com.example.demo.object.vo.CourseVO;
 import com.example.demo.object.vo.StudentVO;
@@ -37,6 +36,17 @@ public final class StudentandCourseConverter {
         return s;
     }
 
+    /** 注册入参 → 学生实体（只落 student 表，账号由 UserService 创建） */
+    public static Student toEntity(RegisterDTO dto) {
+        Student s = new Student();
+        s.setStudentSno(dto.getStudentSno());
+        s.setStudentName(dto.getStudentName());
+        s.setStudentAge(dto.getStudentAge());
+        s.setStudentMajor(dto.getStudentMajor());
+        s.setStudentEnrollDate(dto.getStudentEnrollDate());
+        s.setStudentTelephone(dto.getStudentTelephone());
+        return s;
+    }
     public static StudentVO toVO(Student s) {
         if (s == null) {
             return null;
@@ -58,17 +68,7 @@ public final class StudentandCourseConverter {
         if (list == null || list.isEmpty()) {
             return Collections.emptyList();
         }
-        return list.stream().map(StudentandCourseConverter::toVO).collect(Collectors.toList());
-    }
-
-
-    public static StudentQueryDTO toDTO(StudentQueryDTO dto) {
-
-        Student s = new Student();
-        s.setStudentName(dto.getStudentName());
-        s.setStudentMajor(dto.getStudentMajor());
-
-        return dto;
+        return list.stream().map(StudentandCourseConverter::toVO).toList();
     }
 
     // ==================== 课程 ====================

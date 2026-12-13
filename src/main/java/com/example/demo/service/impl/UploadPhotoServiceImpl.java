@@ -37,20 +37,20 @@ public class UploadPhotoServiceImpl implements UploadPhotoService {
     @Override
     public String uploadPhoto(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new BusinessException(Code.SAVE_ERR, "文件不能为空");
+            throw new BusinessException(Code.PARAM_ERR, "文件不能为空");
         }
         // 2. 大小
         if (file.getSize() > MAX_SIZE) {
-            throw new BusinessException(Code.SAVE_ERR, "文件不能超过 5MB");
+            throw new BusinessException(Code.PARAM_ERR, "文件不能超过 5MB");
         }
         // 3. 文件名与后缀白名单
         String original = file.getOriginalFilename();
         if (original == null || !original.contains(".")) {
-            throw new BusinessException(Code.SAVE_ERR, "文件名不合法");
+            throw new BusinessException(Code.PARAM_ERR, "文件名不合法");
         }
         String suffix = original.substring(original.lastIndexOf('.')).toLowerCase();
         if (!ALLOWED_SUFFIX.contains(suffix)) {
-            throw new BusinessException(Code.SAVE_ERR, "只支持 jpg/jpeg/png/gif");
+            throw new BusinessException(Code.PARAM_ERR, "只支持 jpg/jpeg/png/gif");
         }
 
         // 4. 落盘：UUID 重命名，既不覆盖旧文件，也不受原始文件名里的路径影响

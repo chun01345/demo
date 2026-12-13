@@ -6,8 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 @Schema(description = "登录入参")
 public class LoginDTO {
 
-    @Schema(description = "用户姓名", example = "张三")
-    @NotBlank(message = "用户名不能为空")
+    @Schema(description = "登录名（学号，如 2024001；管理员为 admin）", example = "2024001")
+    @NotBlank(message = "登录名不能为空")
     private String userName;
 
     @Schema(description = "用户密码", example = "123456")

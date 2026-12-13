@@ -3,7 +3,6 @@ package com.example.demo.config;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.Cache;
@@ -20,7 +19,8 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-
+import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import com.fasterxml.jackson.databind.jsontype.PolymorphicTypeValidator;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,9 +66,6 @@ public class CacheConfig implements CachingConfigurer {
 
     /**
      * 在基础 TTL 上随机加 0~jitterSeconds 秒。
-     * <p>
-     * 注意用的是 {@link RedisCacheWriter.TtlFunction}（每次 put 都会调用），
-     * 而不是在启动时算一次，这样同一批写入的 key 过期时间才会真正分散，避免雪崩。
      */
     static RedisCacheWriter.TtlFunction jitterTtl(Duration base, int jitterSeconds) {
         return (key, value) -> base.plusSeconds(ThreadLocalRandom.current().nextInt(jitterSeconds + 1));
@@ -76,14 +73,20 @@ public class CacheConfig implements CachingConfigurer {
 
     /**
      * 缓存值序列化器：JSON + 类型信息（能还原 Student / List<Course>），
-     * 并注册 JavaTimeModule，保证 LocalDate / LocalDateTime 能正常读写。
      */
     static GenericJackson2JsonRedisSerializer jsonSerializer() {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance,
-                ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY);
+        ObjectMapper mapper = new ObjectMapper();// 创建 ObjectMapper
+        mapper.registerModule(new JavaTimeModule());// 注册 JavaTimeModule,能用 LocalDate / LocalDateTime
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);// 禁用将日期写为时间戳
+
+        PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("com.example.demo.")   // Student / Course
+                .allowIfSubType("java.util.")          // ArrayList / LinkedList / ImmutableCollections
+                .allowIfSubType("java.time.")          // LocalDate / LocalDateTime
+                .allowIfSubType("java.math.")
+                .build();
+        mapper.activateDefaultTyping(ptv, ObjectMapper.DefaultTyping.NON_FINAL,
+                JsonTypeInfo.As.PROPERTY);
         return new GenericJackson2JsonRedisSerializer(mapper);
     }
 

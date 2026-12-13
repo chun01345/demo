@@ -4,7 +4,6 @@ import com.example.demo.common.interceptors.JwtInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.*;
 
@@ -15,13 +14,14 @@ import java.nio.file.Paths;
 public class WebConfig implements WebMvcConfigurer {
 
     @Autowired
-    private StringRedisTemplate stringRedisTemplate;
+    private JwtInterceptor jwtInterceptor;
+
     @Value("${file.upload-dir}")
     private String uploadDir;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new JwtInterceptor(stringRedisTemplate))
+        registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")//配置拦截路径
                 .excludePathPatterns(
                         "/api/v1/users/login", "/api/v1/users/register", "/api/v1/users/refresh",
@@ -37,7 +37,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/**")
                 .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("Content-Type", "Authorization", "token")
+                .allowedHeaders("Content-Type", "Authorization")
                 .allowCredentials(true)
                 .maxAge(3600);// 预检结果缓存时间，单位秒
     }
@@ -56,6 +56,7 @@ public class WebConfig implements WebMvcConfigurer {
 
 
     // 配置API路径前缀：/api/v1
+    //之后的访问路径为/api/v1/users/login
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
         configurer.addPathPrefix("/api/v1", c ->

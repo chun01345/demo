@@ -1,10 +1,12 @@
 package com.example.demo.controller;
 
+import com.example.demo.annotation.Role;
 import com.example.demo.common.Result;
 import com.example.demo.es.StudentDoc;
 import com.example.demo.es.StudentSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +22,7 @@ import java.util.Map;
 /**
  * 学生搜索接口（ES）。
  */
+@Slf4j
 @Tag(name = "搜索", description = "基于 Elasticsearch 的学生搜索")
 @RestController
 @RequestMapping("/search")
@@ -53,8 +56,12 @@ public class StudentSearchController {
     }
 
     @Operation(summary = "全量重建搜索索引")
+    @Role("ADMIN")
     @PostMapping("/rebuild")
     public Result<Integer> rebuild() {
-        return Result.ok("重建完成", studentSearchService.rebuildIndex());
+        log.info("开始重建学生搜索索引");
+        int result = studentSearchService.rebuildIndex();
+        log.info("重建学生搜索索引完成，影响行数：{}", result);
+        return Result.ok("重建完成", result);
     }
 }

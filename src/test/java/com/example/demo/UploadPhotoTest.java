@@ -37,18 +37,18 @@ class UploadPhotoTest {
 
     @Autowired
     private WebApplicationContext context;
-
     private MockMvc mockMvc;
-
+    // 测试前初始化 mockMvc
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
+    // 生成 token，模拟用户请求头
     private String token() {
         return JwtUtils.getToken(claims(), JwtUtils.TYPE_ACCESS, 3600);
     }
-
+    // 携带 studentId, studentName
     private Map<String, String> claims() {
         Map<String, String> claims = new HashMap<>();
         claims.put("studentId", "1");
@@ -81,7 +81,7 @@ class UploadPhotoTest {
                         .file(file)
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(20015))
+                .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.msg").value("只支持 jpg/jpeg/png/gif"));
     }
 
@@ -94,7 +94,7 @@ class UploadPhotoTest {
                         .file(file)
                         .header("Authorization", "Bearer " + token()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(20015))
+                .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.msg").value("文件不能为空"));
     }
 

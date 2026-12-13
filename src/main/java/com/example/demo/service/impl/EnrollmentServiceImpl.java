@@ -42,21 +42,21 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         courseService.getById(courseId);
 
         if (enrollmentMapper.countByStudent(studentId) >= MAX_COURSES) {
-            throw new BusinessException(Code.SAVE_ERR, "最多选 " + MAX_COURSES + " 门课");
+            throw new BusinessException(Code.PARAM_ERR, "最多选 " + MAX_COURSES + " 门课");
         }
 
         try {
             enrollmentMapper.insert(studentId, courseId);
         } catch (DuplicateKeyException e) {
             // uk_sc(student_id, course_id) 唯一键兜底
-            throw new BusinessException(Code.SAVE_ERR, "已经选过这门课");
+            throw new BusinessException(Code.PARAM_ERR, "已经选过这门课");
         }
     }
 
     @Override
     public void drop(Long studentId, Long courseId) {
         if (enrollmentMapper.delete(studentId, courseId) == 0) {
-            throw new BusinessException(Code.DELETE_ERR, "没有选这门课");
+            throw new BusinessException(Code.PARAM_ERR, "没有选这门课");
         }
     }
 

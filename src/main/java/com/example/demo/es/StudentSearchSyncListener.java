@@ -8,11 +8,9 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * 学生数据变更 → 同步到 ES。
- * <p>
+ * 学生数据变更 → 同步到 ES
  * 用 @TransactionalEventListener(AFTER_COMMIT)：事务提交成功后才同步，
  * 避免“数据库回滚了、ES 却写进去了”。
- * 同步失败只记日志，不影响主流程（ES 是旁路，MySQL 才是主库）。
  */
 @Slf4j
 @Component
@@ -25,12 +23,13 @@ public class StudentSearchSyncListener {
     public void onSaved(StudentSavedEvent event) {
         Student s = event.student();
         try {
-            repository.save(new StudentDoc(
-                    s.getStudentId(),
-                    s.getStudentName(),
-                    s.getStudentSno(),
-                    s.getStudentMajor(),
-                    s.getStudentAge()));
+            repository.save(StudentDoc.builder()
+                    .studentId(s.getStudentId())
+                    .studentName(s.getStudentName())
+                    .studentSno(s.getStudentSno())
+                    .studentMajor(s.getStudentMajor())
+                    .studentAge(s.getStudentAge())
+                    .build());
             log.info("学生已同步到 ES studentId={}", s.getStudentId());
         } catch (Exception e) {
             log.warn("同步学生到 ES 失败 studentId={}: {}", s.getStudentId(), e.getMessage());

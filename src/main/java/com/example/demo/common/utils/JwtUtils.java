@@ -16,6 +16,7 @@ public class JwtUtils {
 
     public static final String TYPE_ACCESS = "access";
     public static final String TYPE_REFRESH = "refresh";
+
     private static final String SECRET = "%#^DSHNBH23#$@J";
     public static String getToken(Map<String, String> claims, String type, long ttlSeconds) {
         Instant now = Instant.now();
@@ -25,7 +26,7 @@ public class JwtUtils {
                 .withJWTId(UUID.randomUUID().toString())//给令牌一个唯一标识
                 .withIssuedAt(Date.from(now))//令牌签发时间
                 .withExpiresAt(Date.from(now.plusSeconds(ttlSeconds)))//令牌过期时间
-                .sign(Algorithm.HMAC256(SECRET));
+                .sign(Algorithm.HMAC256(SECRET));//签名
     }
 
     /*
