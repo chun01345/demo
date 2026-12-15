@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 public class StudentCourseVO {
     @Schema(description = "学生ID")
     private Long studentId;
+    @Schema(description = "课程ID")
+    private Long courseId;
     @Schema(description = "学生姓名")
     private String studentName;
     @Schema(description = "课程名称")
@@ -23,6 +25,14 @@ public class StudentCourseVO {
 
     public void setStudentId(Long studentId) {
         this.studentId = studentId;
+    }
+
+    public Long getCourseId() {
+        return courseId;
+    }
+
+    public void setCourseId(Long courseId) {
+        this.courseId = courseId;
     }
 
     public String getStudentName() {

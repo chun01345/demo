@@ -51,18 +51,33 @@ public class StudentServiceImpl implements StudentService {
             return ok;
         } catch (DuplicateKeyException e) {
             // student 表有 uk_sno / uk_phone 两个唯一键，靠异常信息区分是哪个冲突
-            String msg = String.valueOf(e.getMessage()).contains("uk_phone")
-                    ? "手机号已被使用"
-                    : "学号已存在";
-            throw new BusinessException(Code.PARAM_ERR, msg);
+            throw new BusinessException(Code.PARAM_ERR, duplicateStudentMessage(e));
         }
+    }
+
+    /** 学号或手机号唯一键冲突时，给前端返回对应字段的提示 */
+    private String duplicateStudentMessage(DuplicateKeyException e) {
+        String detail = String.valueOf(e.getMessage());
+        if (detail.contains("uk_phone")) {
+            return "手机号已被使用";
+        }
+        if (detail.contains("uk_sno")) {
+            return "学号已存在";
+        }
+        return "学号或手机号已存在";
     }
 
     @Override
     // 更新学生时，清除缓存
     @CacheEvict(cacheNames = "student:item", key = "#student.studentId")
     public boolean update(Student student) {
-        if (studentMapper.update(student) == 0) {
+        int rows;
+        try {
+            rows = studentMapper.update(student);
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(Code.PARAM_ERR, duplicateStudentMessage(e));
+        }
+        if (rows == 0) {
             throw new BusinessException(Code.PARAM_ERR, "要更新的学生不存在");
         }
         // DTO 里没传的字段是 null，直接用会把 ES 里的旧值覆盖掉；重读整行再发事件
@@ -156,6 +171,9 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     public List<StudentCourseVO> findCourses(int studentId) {
+        if (studentMapper.findById(studentId) == null) {
+            throw new BusinessException(Code.PARAM_ERR, "学生不存在");
+        }
         return studentMapper.findStudentCourses(studentId);
     }
 

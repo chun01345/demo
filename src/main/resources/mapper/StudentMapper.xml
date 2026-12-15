@@ -74,6 +74,7 @@
     <resultMap id="StudentCourseMap" type="com.example.demo.object.vo.StudentCourseVO" autoMapping="true">
         <id     property="studentId"   column="student_id"/>
         <result property="studentName" column="student_name"/>
+        <result property="courseId"    column="course_id"/>
         <result property="courseName"  column="course_name"/>
         <result property="score"       column="score"/>
     </resultMap>
@@ -81,6 +82,7 @@
     <select id="findStudentCourses" resultMap="StudentCourseMap">
         select s.student_id,
                s.student_name,
+               c.course_id,
                c.course_name,
                sc.score
         from student s
@@ -99,7 +101,6 @@
         <result property="studentMajor"     column="student_major"/>
         <result property="studentTelephone" column="student_telephone"/>
 
-        <!-- ofType：集合里每个元素的类型；notNullColumn：没选课时跳过 left join 产生的空行 -->
         <collection property="courses"
                     ofType="com.example.demo.object.vo.CourseItemVO"
                     notNullColumn="course_id">
