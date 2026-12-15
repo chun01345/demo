@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 public class Result<T> {
 
-    @Schema(description = "业务状态码", example = "20014")
+    @Schema(description = "业务状态码", example = "200")
     private int code;
 
     @Schema(description = "提示信息", example = "查询成功")

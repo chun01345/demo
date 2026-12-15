@@ -28,7 +28,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/v1/users/code", "/api/v1/users/login/code",//验证码登录
                         "/uploads/**",//排除上传文件
                         "/cors-test.html", "/favicon.ico",//排除跨域测试文件
-                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error");//排除swagger
+                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error","/doc.html", "/swagger-resources/**", "/webjars/**");//排除swagger
     }
 
     // 处理跨域请求：开发环境放行本机任意端口（Vite/Live Server 换端口不用改代码）

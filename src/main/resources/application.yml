@@ -75,6 +75,38 @@ file:
   upload-dir: ./uploads
 
 
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+  group-configs:
+    - group: "users"
+      paths-to-match:
+        - '/api/v1/users/**'
+    - group: "students"
+      paths-to-match:
+        - '/api/v1/students/**'
+    - group: "course"
+      paths-to-match:
+        - '/api/v1/course/**'
+    - group: "me"
+      paths-to-match:
+        - '/api/v1/me/**'
+    - group: "search"
+      paths-to-match:
+        - '/api/v1/search/**'
+    - group: "file"
+      paths-to-match:
+        - '/api/v1/uploadPhoto'
 
+knife4j:
+  enable: true
+  # 生产环境设为 true 会关闭文档；开发/演示用 false
+  production: false
+  setting:
+    language: zh_cn
 
-
+#
+#jwt:
+#  secret: ${JWT_SECRET:%#^DSHNBH23#$@J}

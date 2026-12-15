@@ -13,14 +13,14 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Swagger配置。
  * <p>
- * 1. 注册名为 token 的请求头认证方案，Swagger UI 右上角出现 Authorize 按钮；
- * 2. 用 OperationCustomizer 给所有接口自动加“需要 token”，
+ * 1. 注册名为 bearerAuth 的 HTTP Bearer 认证方案；
+ * 2. 用 OperationCustomizer 给受保护接口自动加“需要 bearerAuth”，
  * 标了 @SecurityRequirements 的接口（登录/注册/刷新）自动跳过。
  */
 @Configuration
 public class SwaggerConfig {
 
-    private static final String TOKEN = "token";
+    private static final String TOKEN = "bearerAuth";
 
     @Bean
     public OpenAPI swaggerOpenAPI() {
@@ -31,13 +31,13 @@ public class SwaggerConfig {
                         .version("v1.0.0"))
                 .components(new Components()
                         .addSecuritySchemes(TOKEN, new SecurityScheme()
-                                .type(SecurityScheme.Type.APIKEY)
-                                .in(SecurityScheme.In.HEADER)
-                                .name(TOKEN)
-                                .description("登录接口返回的 accessToken，直接填值即可（不需要 Bearer 前缀）")));
+                                .type(SecurityScheme.Type.HTTP)// HTTP 认证
+                                .scheme("bearer")// Bearer 认证
+                                .bearerFormat("JWT")// JWT 格式
+                                .description("登录接口返回的 accessToken；只填 token 本身，Swagger 会自动添加 Bearer 前缀")));
     }
 
-    //    实现直接在接口文档测试接口时自动加 token
+    // 除标了 @SecurityRequirements 的开放接口外，其余接口自动要求 bearerAuth
     @Bean
     public OperationCustomizer tokenSecurityCustomizer() {
         return (operation, handlerMethod) -> {
