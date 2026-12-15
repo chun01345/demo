@@ -4,6 +4,7 @@ import com.example.demo.common.Code;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.SystemException;
 import com.example.demo.service.UploadPhotoService;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,15 +21,14 @@ import java.util.UUID;
 /**
  * 文件上传：校验（非空 / 大小 / 后缀白名单）→ UUID 重命名落盘 → 返回可访问的相对路径。
  */
+@Slf4j
 @Service
 public class UploadPhotoServiceImpl implements UploadPhotoService {
-
-    private static final Logger log = LoggerFactory.getLogger(UploadPhotoServiceImpl.class);
 
     /** 允许的图片后缀，其余一律拒绝 */
     private static final Set<String> ALLOWED_SUFFIX = Set.of(".jpg", ".jpeg", ".png", ".gif");
 
-    /** 单文件上限，与 spring.servlet.multipart.max-file-size 保持一致 */
+    /** 单文件上限，和配置保持一致 */
     private static final long MAX_SIZE = 5 * 1024 * 1024L;
 
     @Value("${file.upload-dir}")

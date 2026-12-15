@@ -44,7 +44,7 @@ class StudentApiTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
-    private Map<String, String> claims() {
+    private Map<String, String> adminclaims() {
         Map<String, String> payload = new HashMap<>();
         payload.put("userId", "1");
         payload.put("role", "ADMIN");
@@ -60,7 +60,7 @@ class StudentApiTest {
     }
 
     private String token() {
-        return JwtUtils.getToken(claims(), JwtUtils.TYPE_ACCESS, 3600);
+        return JwtUtils.getToken(adminclaims(), JwtUtils.TYPE_ACCESS, 3600);
     }
 
     private String studentToken() {
@@ -68,7 +68,7 @@ class StudentApiTest {
     }
 
     private String refreshToken() {
-        return JwtUtils.getToken(claims(), JwtUtils.TYPE_REFRESH, 3600);
+        return JwtUtils.getToken(adminclaims(), JwtUtils.TYPE_REFRESH, 3600);
     }
 
     @Test

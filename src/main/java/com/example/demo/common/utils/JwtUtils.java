@@ -44,23 +44,9 @@ public class JwtUtils {
     /*
     * 获取token信息
     * */
-//    public static DecodedJWT getTokenInfo(String token){
-//        DecodedJWT decodedJWT = JWT.require(Algorithm.HMAC256(SECRET)).build().verify(token);
-//        return decodedJWT;
-//    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    public static DecodedJWT getTokenInfo(String token){
+        DecodedJWT decodedJWT = JWT.require(Algorithm.HMAC256(SECRET)).build().verify(token);
+        return decodedJWT;
+    }
 
 }

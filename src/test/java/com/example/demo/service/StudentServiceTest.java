@@ -3,6 +3,8 @@ package com.example.demo.service;
 import com.example.demo.entity.Student;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.object.vo.StudentDetailVO;
+import com.mysql.cj.log.Log;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-
+@Slf4j
 @SpringBootTest
 @Transactional
 class StudentServiceTest {
@@ -40,9 +42,8 @@ class StudentServiceTest {
 
     @Test
     @DisplayName("新增 + 查询 + 修改 + 删除：完整 CRUD 流程")
-    void testCrud() {
+    void testCRUD() {
         int before = studentService.listAll().size();
-
         // 1. 新增
         Student s = new Student();
         s.setStudentSno("TEST999");

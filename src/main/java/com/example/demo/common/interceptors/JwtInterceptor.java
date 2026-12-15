@@ -37,22 +37,15 @@ public class JwtInterceptor implements HandlerInterceptor {
         try {
             jwt = JwtUtils.verify(token, JwtUtils.TYPE_ACCESS);
         } catch (TokenExpiredException e) {
-            log.warn("token 校验失败 method={} uri={} reason={}",
-                    request.getMethod(), request.getRequestURI(), e.getMessage());
             return reject(response, 401, "token 已过期");
         } catch (SignatureVerificationException | AlgorithmMismatchException e) {
-            log.warn("token 校验失败: {}", e.getMessage());
             return reject(response, 401, "token 无效");
-        } catch (JWTVerificationException e) {
-            // 类型不匹配：拿 refresh 调业务接口
-            log.warn("token 类型不正确: {}", e.getMessage());
+        } catch (JWTVerificationException e) {//类型不匹配
             return reject(response, 401, "token 无效");
         } catch (Exception e) {
-            log.warn("未携带或无法解析 token: {}", e.getMessage());
             return reject(response, 401, "未登录或 token 无效");
         }
 
-        // 把身份信息放进 request，Controller 直接取，避免重复解析 token
         request.setAttribute("userId", jwt.getClaim("userId").asString());
         request.setAttribute("role", jwt.getClaim("role").asString());
         request.setAttribute("studentId", jwt.getClaim("studentId").asString());
@@ -68,15 +61,15 @@ public class JwtInterceptor implements HandlerInterceptor {
                 boolean allowed = currentRole != null
                         && Arrays.stream(role.value()).anyMatch(currentRole::equals);
                 if (!allowed) {
-                    log.warn("角色不足 uri={} currentRole={} need={}",
-                            request.getRequestURI(), currentRole, Arrays.toString(role.value()));
                     return reject(response, 403, "无权限访问");
                 }
             }
         }
         return true;
     }
-
+    /**
+     * 返回 401 状态码并写入提示信息
+    */
     private boolean reject(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
@@ -86,7 +79,7 @@ public class JwtInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 解析请求里的 token：只认标准的 Authorization: Bearer <token>
+     * 解析请求里的 token： Authorization: Bearer <token>
      */
     private String resolveToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");

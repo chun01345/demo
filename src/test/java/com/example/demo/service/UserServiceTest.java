@@ -47,7 +47,6 @@ class UserServiceTest {
         dto.setStudentAge(20);
         dto.setStudentMajor("软件工程");
         dto.setStudentTelephone("13800138000");
-
         userService.register(dto);
 
         User user = userService.loginByPassword("TEST888", "abc123");
