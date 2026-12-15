@@ -13,9 +13,9 @@ public class PhoneValidator implements ConstraintValidator<Phone, String> {
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
-        if (value == null || value.isBlank()) {
-            return true;
+        if (value == null) {
+            return true; // 选填字段不传时有效，是否必填由 @NotBlank 控制
         }
-        return PHONE_PATTERN.matcher(value).matches();
+        return !value.isBlank() && PHONE_PATTERN.matcher(value).matches();
     }
 }

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 public class CodeLoginDTO {
+    @NotBlank(message = "手机号不能为空")
     @Phone
     private String phone;
 
