@@ -15,8 +15,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -26,6 +28,7 @@ import java.util.Map;
  * 账号接口：登录、注册、刷新令牌。
  * 学生数据由 StudentController 负责，这里只管登录态。
  */
+@Validated
 @Tag(name = "账号", description = "登录、注册、刷新令牌")
 @Slf4j
 @RestController
@@ -88,7 +91,8 @@ UserController {
     @Operation(summary = "发送登录验证码")
     @SecurityRequirements
     @PostMapping("/code")
-    public Result<String> sendCode(@RequestParam("phone") @Phone String phone) {
+    public Result<String> sendCode(
+            @NotBlank(message = "手机号不能为空") @Phone @RequestParam("phone") String phone) {
         String code = userService.sendCode(phone);
         return Result.ok("验证码已发送", code);   // 生产环境不要把 code 返回出去
     }
