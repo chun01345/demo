@@ -6,7 +6,9 @@ import com.example.demo.common.Code;
 import com.example.demo.common.PageResult;
 import com.example.demo.common.Result;
 import com.example.demo.entity.Student;
+import com.example.demo.exception.BusinessException;
 import com.example.demo.object.dto.student.StudentQueryDTO;
+import com.example.demo.object.dto.student.StudentSaveDTO;
 import com.example.demo.object.dto.student.StudentUpdateDTO;
 import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
@@ -33,6 +35,15 @@ public class StudentController {
 
     @Autowired
     private StudentService studentService;
+
+    @Operation(summary = "新增学生")
+    @PostMapping
+    public Result<Void> save(@Valid @RequestBody StudentSaveDTO dto) {
+        if (!studentService.register(StudentandCourseConverter.toEntity(dto))) {
+            throw new BusinessException(Code.PARAM_ERR, "学生信息保存失败");
+        }
+        return new Result<>(Code.SUCCESS, "保存成功");
+    }
 
     @Operation(summary = "更新学生")
     @PutMapping

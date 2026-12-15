@@ -6,6 +6,7 @@ import com.example.demo.entity.Student;
 import com.example.demo.object.dto.course.CourseSaveDTO;
 import com.example.demo.object.dto.course.CourseUpdateDTO;
 import com.example.demo.object.dto.login.RegisterDTO;
+import com.example.demo.object.dto.student.StudentSaveDTO;
 import com.example.demo.object.dto.student.StudentUpdateDTO;
 import com.example.demo.object.vo.CourseVO;
 import com.example.demo.object.vo.StudentVO;
@@ -32,7 +33,21 @@ public final class StudentandCourseConverter {
         s.setStudentAge(dto.getStudentAge());
         s.setStudentMajor(dto.getStudentMajor());
         s.setStudentEnrollDate(dto.getStudentEnrollDate());
-        s.setStudentTelephone(dto.getStudentTelephone());
+        String phone = dto.getStudentTelephone();
+        s.setStudentTelephone(phone == null || phone.isBlank() ? null : phone.trim());
+        return s;
+    }
+
+    /** 后台新增学生入参 → 学生实体（不创建登录账号） */
+    public static Student toEntity(StudentSaveDTO dto) {
+        Student s = new Student();
+        s.setStudentSno(dto.getStudentSno());
+        s.setStudentName(dto.getStudentName());
+        s.setStudentAge(dto.getStudentAge());
+        s.setStudentMajor(dto.getStudentMajor());
+        s.setStudentEnrollDate(dto.getStudentEnrollDate());
+        String phone = dto.getStudentTelephone();
+        s.setStudentTelephone(phone == null || phone.isBlank() ? null : phone.trim());
         return s;
     }
 
@@ -44,7 +59,8 @@ public final class StudentandCourseConverter {
         s.setStudentAge(dto.getStudentAge());
         s.setStudentMajor(dto.getStudentMajor());
         s.setStudentEnrollDate(dto.getStudentEnrollDate());
-        s.setStudentTelephone(dto.getStudentTelephone());
+        String phone = dto.getStudentTelephone();
+        s.setStudentTelephone(phone == null || phone.isBlank() ? null : phone.trim());
         return s;
     }
     public static StudentVO toVO(Student s) {
