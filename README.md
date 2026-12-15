@@ -58,7 +58,7 @@ src/main/java/com/example/demo/
 │   ├── StudentSearchService.java / StudentSearchServiceImpl.java  NativeQuery + 高亮 + 重建索引
 │   ├── StudentSavedEvent.java / StudentDeletedEvent.java  领域事件
 │   └── StudentSearchSyncListener.java  @TransactionalEventListener(AFTER_COMMIT)
-├── exception/                    BusinessException / ParamException / SystemException
+├── exception/                    BusinessException / SystemException
 ├── mapper/                       Student / Course / User / Enrollment（接口）
 ├── object/
 │   ├── dto/                      course、login、student 三组入参（Save/Update/Query）
@@ -203,16 +203,7 @@ GET /api/v1/students
 Authorization: Bearer <accessToken>
 ```
 
-为兼容旧调用，以下两种也支持：
-
-```http
-GET /api/v1/students
-token: <token>
-```
-
-```
-GET /api/v1/students?token=<token>
-```
+接口只接受以上标准写法，不支持 `token` 请求头或 `?token=` 查询参数。
 
 ### 3. 刷新 access token
 
@@ -403,7 +394,7 @@ spring:
 
 ## 接口清单
 
-除「登录」「注册」「刷新」外，其余接口都需要 `Authorization: Bearer <accessToken>`。
+除登录、注册、刷新、发送验证码和验证码登录接口外，其余接口都需要 `Authorization: Bearer <accessToken>`。
 
 ### 登录与注册
 
@@ -426,6 +417,7 @@ spring:
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
+| POST | `/api/v1/students` | 新增学生（只写 `student` 表，不创建登录账号） |
 | GET | `/api/v1/students` | 学生列表，返回 `StudentVO` 数组 |
 | GET | `/api/v1/students/{id}` | 按 ID 查询，不存在返回「学生不存在」 |
 | PUT | `/api/v1/students` | 修改，入参 `StudentUpdateDTO` |
@@ -446,17 +438,17 @@ spring:
 | studentEnrollDate | String | 否 | `yyyy-MM-dd` |
 | studentTelephone | String | 否 | `@Phone`：11 位，13/14/15/17/18/19 开头 |
 
-`StudentUpdateDTO` 在此基础上多一个必填的 `studentId`，`password` 改为可选（不传表示不改密码）。
+`StudentUpdateDTO` 在此基础上多一个必填的 `studentId`，不涉及密码。后台新增学生只写 `student` 表，不创建登录账号；需要账号时仍通过 `/api/v1/users/register` 注册。
 
 ### 课程
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/v1/course` | 课程列表 |
-| GET | `/course/{id}` | 按 ID 查询，不存在返回「课程不存在」 |
+| GET | `/api/v1/course/{id}` | 按 ID 查询，不存在返回「课程不存在」 |
 | POST | `/api/v1/course` | 新增 |
 | PUT | `/api/v1/course` | 修改，不存在返回「要更新的课程不存在」 |
-| DELETE | `/course/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
+| DELETE | `/api/v1/course/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
 
 ### 文件上传
 
@@ -521,7 +513,6 @@ spring:
 | 异常 | HTTP | 说明 |
 | --- | --- | --- |
 | `BusinessException` | 400 | 业务规则不通过，携带业务码 |
-| `ParamException` | 400 | 参数规则不通过（如分页超出上限），携带业务码 |
 | `MethodArgumentNotValidException` | 400 | `@RequestBody` 校验失败 |
 | `ConstraintViolationException` | 400 | 方法参数校验失败 |
 | `HttpMessageNotReadableException` | 400 | 请求体不是合法 JSON |
@@ -533,7 +524,7 @@ spring:
 | `DataAccessException` | 500 | 数据库异常，日志记录详细堆栈 |
 | `SystemException` / 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
 
-业务校验放在 Service 层：更新/删除影响 0 行、按 ID 查不到、学号重复（`DuplicateKeyException`）都会抛 `BusinessException`；分页条数超过 100、年龄区间非法这类**参数规则**会抛 `ParamException`，两者都由 `ResultControllerAdvice` 转成 400 + 统一响应。
+业务校验放在 Service 层：更新/删除影响 0 行、按 ID 查不到、学号或手机号重复（`DuplicateKeyException`）、分页条数超过 100 都会抛 `BusinessException`，由 `ResultControllerAdvice` 转成 400 + 统一响应。
 
 ## 跨域
 
@@ -541,15 +532,15 @@ spring:
 
 ```java
 registry.addMapping("/**")
-        .allowedOrigins("http://127.0.0.1:5500")
+        .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*")
         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-        .allowedHeaders("Content-Type", "Authorization", "token")
+        .allowedHeaders("Content-Type", "Authorization")
         .allowCredentials(true)
         .maxAge(3600);
 ```
 
-- 允许来源：前端调试地址 `http://127.0.0.1:5500`
-- 允许请求头：`Content-Type`、`Authorization`、`token`
+- 允许来源：`http://localhost:*`、`http://127.0.0.1:*`（开发环境本机任意端口，包含前端 `http://127.0.0.1:5500`）
+- 允许请求头：`Content-Type`、`Authorization`
 - 允许携带 Cookie / 凭证（`allowCredentials(true)`）
 - 预检结果缓存 1 小时
 - `OPTIONS` 预检由拦截器直接放行，不会返回 401
@@ -563,7 +554,7 @@ registry.addMapping("/**")
 | 应用自带 | `http://127.0.0.1:8080/cors-test.html` | 同源，验证登录 / token / 401 |
 | 前端端口 | `http://127.0.0.1:5500/cors-test.html` | 跨域，验证 CORS 与 Cookie |
 
-5500 方式：在 `src/main/resources/static` 目录执行 `python -m http.server 5500`，或用 VS Code 的 Live Server 打开该文件（必须用 `127.0.0.1`，不能用 `localhost`，否则来源不在白名单里）。
+5500 方式：在 `src/main/resources/static` 目录执行 `python -m http.server 5500`，或用 VS Code 的 Live Server 打开该文件（`127.0.0.1` 和 `localhost` 都在白名单内，推荐使用 `127.0.0.1`）。
 
 点「一键验证」，页面依次执行：登录拿 token → 带 token 请求 → 不带 token 请求（预期 401），日志里三步都显示 ✔ 即通过，控制台不应出现 CORS 报错。页面里每个请求都用 `credentials: 'include'` 发出，用来验证 `allowCredentials(true)` 是否生效。
 
@@ -619,7 +610,7 @@ curl -I http://localhost:8080/uploads/<返回的文件名>
 mvn test
 ```
 
-共 30 个用例（其中 3 个 Redis 学习用例默认 `@Disabled`，需本地 Redis 时手动开启）：
+当前自动化测试如下：
 
 | 测试类 | 数量 | 内容 |
 | --- | --- | --- |
@@ -627,8 +618,12 @@ mvn test
 | `StudentServiceTest` | 7 | 列表、按 ID 查询、完整 CRUD、更新不存在、删除不存在、详情（一对多）、详情不存在 |
 | `UserServiceTest` | 3 | 登录成功、密码错误抛异常、注册后登录 |
 | `SpringJwtTest` | 2 | 生成 JWT、验签并断言 payload |
-| `StudentApiTest` | 8 | 401 未授权、登录成功、登录失败、Bearer 查询、注册校验、分页超限、refresh 不能调业务接口、refresh 换新 access |
+| `StudentApiTest` | 11 | 登录、密码错误、Bearer 鉴权、角色权限、注册校验、分页超限、refresh 换新 access |
+| `StudentSearchApiTest` | 3 | ES 搜索与重建接口 |
 | `UploadPhotoTest` | 6 | 上传成功 + 落盘、后缀白名单、空文件、缺 file 字段、未带 token 401、返回的 `/uploads/**` 能访问 |
+| `CacheErrorHandlerTest` | 4 | 缓存读写异常降级 |
+| `CacheSerializationTest` | 2 | 缓存 JSON 序列化往返 |
+| `CacheTtlTest` | 1 | 缓存 TTL 抖动 |
 
 `StudentServiceTest` 连接真实数据库，`@Transactional` 自动回滚。运行前需保证 MySQL 已启动且 `demo_db` 已初始化。
 `UploadPhotoTest` 把上传目录临时指向 `target/test-uploads`，不会污染项目根目录的 `uploads/`。
