@@ -106,7 +106,9 @@ UserController {
     }
 
 
-
+    /**
+     * 根据用户信息，生成 access token 和 refresh token
+     */
     private Map<String, Object> issueTokens(User user) {
         Map<String, String> claims = new HashMap<>();
         claims.put("userId", String.valueOf(user.getId()));

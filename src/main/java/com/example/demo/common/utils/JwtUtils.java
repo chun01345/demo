@@ -16,7 +16,6 @@ public class JwtUtils {
 
     public static final String TYPE_ACCESS = "access";
     public static final String TYPE_REFRESH = "refresh";
-
     private static final String SECRET = "%#^DSHNBH23#$@J";
     public static String getToken(Map<String, String> claims, String type, long ttlSeconds) {
         Instant now = Instant.now();

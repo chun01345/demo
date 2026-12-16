@@ -35,10 +35,10 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*")
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("Content-Type", "Authorization")
-                .allowCredentials(true)
+                .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*")// 允许的源
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")// 允许的HTTP方法
+                .allowedHeaders("Content-Type", "Authorization")// 允许的HTTP头
+                .allowCredentials(true)// 允许发送Cookie
                 .maxAge(3600);// 预检结果缓存时间，单位秒
     }
 
@@ -60,7 +60,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
         configurer.addPathPrefix("/api/v1", c ->
-                c.isAnnotationPresent(RestController.class)
-                        && c.getPackageName().startsWith("com.example.demo.controller"));
+                c.isAnnotationPresent(RestController.class)// 只对@RestController注解的类生效
+                        && c.getPackageName().startsWith("com.example.demo.controller"));//只对controller包下的类生效
     }
 }
