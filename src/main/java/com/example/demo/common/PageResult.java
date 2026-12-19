@@ -11,7 +11,8 @@ import java.util.List;
  * @param <T> 列表元素类型
  */
 @Getter
-public class PageResult<T> {
+public class
+PageResult<T> {
 
     @Schema(description = "总记录数")
     private final long total;

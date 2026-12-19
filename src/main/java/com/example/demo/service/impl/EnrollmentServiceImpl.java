@@ -33,7 +33,6 @@ public class EnrollmentServiceImpl implements EnrollmentService {
 
     @Override
     public void enroll(Long studentId, Long courseId) {
-        // 课程不存在会抛业务异常
         courseService.getById(courseId);
 
         if (enrollmentMapper.countByStudent(studentId) >= MAX_COURSES) {

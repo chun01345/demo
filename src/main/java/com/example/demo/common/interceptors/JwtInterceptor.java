@@ -3,26 +3,28 @@ package com.example.demo.common.interceptors;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.example.demo.annotation.Role;
+import com.example.demo.annotation.validation.RoleChecker;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class JwtInterceptor implements HandlerInterceptor {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    private final RoleChecker roleChecker;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -42,23 +44,16 @@ public class JwtInterceptor implements HandlerInterceptor {
             return reject(response, 401, "未登录或 token 无效");
         }
 
+        String currentRole = jwt.getClaim("role").asString();
         request.setAttribute("userId", jwt.getClaim("userId").asString());
-        request.setAttribute("role", jwt.getClaim("role").asString());
+        request.setAttribute("role", currentRole);
         request.setAttribute("studentId", jwt.getClaim("studentId").asString());
 
         // 角色校验：方法上的 @Role 优先，其次类上的
-        if (handler instanceof HandlerMethod handlerMethod) {
-            Role role = handlerMethod.getMethodAnnotation(Role.class);
-            if (role == null) {
-                role = handlerMethod.getBeanType().getAnnotation(Role.class);
-            }
-            if (role != null) {
-                String currentRole = jwt.getClaim("role").asString();
-                boolean allowed = currentRole != null
-                        && Arrays.stream(role.value()).anyMatch(currentRole::equals);
-                if (!allowed) {
-                    return reject(response, 403, "无权限访问");
-                }
+        if (handler instanceof HandlerMethod) {
+            HandlerMethod handlerMethod = (HandlerMethod) handler;
+            if (!roleChecker.isAllowed(handlerMethod, currentRole)) {
+                return reject(response, 403, "无权限访问");
             }
         }
         return true;

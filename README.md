@@ -31,7 +31,8 @@ src/main/java/com/example/demo/
 ├── DemoApplication.java          启动类（@MapperScan）
 ├── annotation/
 │   ├── Phone.java                手机号校验注解（FIELD + PARAMETER）
-│   ├── validation/PhoneValidator.java  校验器：11 位数字，13/14/15/17/18/19 开头
+│   ├── validation/PhoneValidator.java  手机号校验器：11 位数字，13/14/15/17/18/19 开头
+│   ├── validation/RoleChecker.java     角色判断：方法上的 @Role 优先，其次类上的
 │   └── Role.java                 角色注解，拦截器据此做鉴权
 ├── common/
 │   ├── Code.java                 响应码常量（200 / 400 / 401 / 403 / 404 / 500）
