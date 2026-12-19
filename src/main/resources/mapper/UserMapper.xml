@@ -3,22 +3,12 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.demo.mapper.UserMapper">
 
-    <!-- 数据库列 snake_case → 实体属性 camelCase -->
-    <resultMap id="UserMap" type="User" autoMapping="true">
-        <id     property="id"         column="id"/>
-        <result property="username"   column="username"/>
-        <result property="password"   column="password"/>
-        <result property="role"       column="role"/>
-        <result property="studentId"  column="student_id"/>
-        <result property="status"     column="status"/>
-    </resultMap>
-
     <sql id="Base_UserColumns">
         id, username, password, role, student_id, status
     </sql>
 
     <!-- 登录：按登录名查，包含密码哈希 -->
-    <select id="findByUsername" resultMap="UserMap">
+    <select id="findByUsername" resultType="User">
         select <include refid="Base_UserColumns"/>
         from `user`
         where username = #{username}
@@ -30,7 +20,7 @@
         values (#{username}, #{password}, #{role}, #{studentId}, coalesce(#{status}, 1))
     </insert>
 
-    <select id="findByPhone" resultMap="UserMap">
+    <select id="findByPhone" resultType="User">
         select u.id, u.username, u.password, u.role, u.student_id, u.status
         from `user` u
                  join student s on s.student_id = u.student_id

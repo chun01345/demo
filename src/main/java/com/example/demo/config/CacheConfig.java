@@ -22,7 +22,6 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import com.fasterxml.jackson.databind.jsontype.PolymorphicTypeValidator;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -53,10 +52,10 @@ public class CacheConfig implements CachingConfigurer {
                 .disableCachingNullValues();
 
         // 不同缓存不同 TTL：列表变得快，10 分钟；详情 30 分钟；每条写入时再加随机抖动
-        Map<String, RedisCacheConfiguration> perCache = new HashMap<>();
-        perCache.put("course:list", base.entryTtl(jitterTtl(Duration.ofMinutes(10), 120)));
-        perCache.put("course:item", base.entryTtl(jitterTtl(Duration.ofMinutes(30), 300)));
-        perCache.put("student:item", base.entryTtl(jitterTtl(Duration.ofMinutes(30), 300)));
+        Map<String, RedisCacheConfiguration> perCache = Map.of(
+                "course:list", base.entryTtl(jitterTtl(Duration.ofMinutes(10), 120)),
+                "course:item", base.entryTtl(jitterTtl(Duration.ofMinutes(30), 300)),
+                "student:item", base.entryTtl(jitterTtl(Duration.ofMinutes(30), 300)));
 
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(base)

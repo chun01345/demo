@@ -8,9 +8,13 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDate;
 
+@Getter
+@Setter
 @Schema(description = "后台新增学生入参（只创建学生数据，不创建登录账号）")
 public class StudentSaveDTO {
 
@@ -41,52 +45,4 @@ public class StudentSaveDTO {
     @Schema(description = "手机号（选填）", example = "13800138000")
     @Phone
     private String studentTelephone;
-
-    public String getStudentSno() {
-        return studentSno;
-    }
-
-    public void setStudentSno(String studentSno) {
-        this.studentSno = studentSno;
-    }
-
-    public String getStudentName() {
-        return studentName;
-    }
-
-    public void setStudentName(String studentName) {
-        this.studentName = studentName;
-    }
-
-    public Integer getStudentAge() {
-        return studentAge;
-    }
-
-    public void setStudentAge(Integer studentAge) {
-        this.studentAge = studentAge;
-    }
-
-    public String getStudentMajor() {
-        return studentMajor;
-    }
-
-    public void setStudentMajor(String studentMajor) {
-        this.studentMajor = studentMajor;
-    }
-
-    public LocalDate getStudentEnrollDate() {
-        return studentEnrollDate;
-    }
-
-    public void setStudentEnrollDate(LocalDate studentEnrollDate) {
-        this.studentEnrollDate = studentEnrollDate;
-    }
-
-    public String getStudentTelephone() {
-        return studentTelephone;
-    }
-
-    public void setStudentTelephone(String studentTelephone) {
-        this.studentTelephone = studentTelephone;
-    }
 }

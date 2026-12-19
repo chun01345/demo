@@ -2,7 +2,6 @@ package com.example.demo.service.impl;
 
 
 import com.example.demo.common.PageResult;
-import com.example.demo.common.Code;
 import com.example.demo.entity.Student;
 import com.example.demo.es.StudentDeletedEvent;
 import com.example.demo.es.StudentSavedEvent;
@@ -12,8 +11,8 @@ import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
 import com.example.demo.mapper.StudentMapper;
 import com.example.demo.service.StudentService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,13 +29,11 @@ import java.util.List;
 @Slf4j
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class StudentServiceImpl implements StudentService {
 
-    @Autowired
-    private StudentMapper studentMapper;
-
-    @Autowired
-    private ApplicationEventPublisher publisher;
+    private final StudentMapper studentMapper;
+    private final ApplicationEventPublisher publisher;
 
 
 
@@ -51,7 +48,7 @@ public class StudentServiceImpl implements StudentService {
             return ok;
         } catch (DuplicateKeyException e) {
             // student 表有 uk_sno / uk_phone 两个唯一键，靠异常信息区分是哪个冲突
-            throw new BusinessException(Code.PARAM_ERR, duplicateStudentMessage(e));
+            throw BusinessException.param(duplicateStudentMessage(e));
         }
     }
 
@@ -75,10 +72,10 @@ public class StudentServiceImpl implements StudentService {
         try {
             rows = studentMapper.update(student);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(Code.PARAM_ERR, duplicateStudentMessage(e));
+            throw BusinessException.param(duplicateStudentMessage(e));
         }
         if (rows == 0) {
-            throw new BusinessException(Code.PARAM_ERR, "要更新的学生不存在");
+            throw BusinessException.param("要更新的学生不存在");
         }
         // DTO 里没传的字段是 null，直接用会把 ES 里的旧值覆盖掉；重读整行再发事件
         Student latest = studentMapper.findById(student.getStudentId().intValue());
@@ -95,10 +92,10 @@ public class StudentServiceImpl implements StudentService {
     public boolean delete(int id) {
         try {
             if (studentMapper.deleteById(id) == 0) {
-                throw new BusinessException(Code.PARAM_ERR, "要删除的学生不存在");
+                throw BusinessException.param("要删除的学生不存在");
             }
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(Code.PARAM_ERR, conflictMessage(e));
+            throw BusinessException.param(conflictMessage(e));
         }
         publisher.publishEvent(new StudentDeletedEvent((long) id));
         return true;
@@ -121,7 +118,7 @@ public class StudentServiceImpl implements StudentService {
     public Student getById(int id) {
         Student student = studentMapper.findById(id);
         if (student == null) {
-            throw new BusinessException(Code.PARAM_ERR, "学生不存在");
+            throw BusinessException.param("学生不存在");
         }
         return student;
     }
@@ -131,16 +128,6 @@ public class StudentServiceImpl implements StudentService {
         log.info("查询所有学生");
         return studentMapper.findAll();
     }
-
-    /*@Override
-    public PageResult<Student> findByPage(int pageNum, int pageSize) {
-        if (pageNum < 1) pageNum = 1;
-        if (pageSize < 1) pageSize = 10;
-
-        long total = studentMapper.count();
-        List<Student> list = studentMapper.findByPage((pageNum - 1) * pageSize, pageSize);
-        return new PageResult<>(total, pageNum, pageSize, list);
-    }*/
 
     @Override
     public PageResult<Student> findByPage(StudentQueryDTO query) {
@@ -172,7 +159,7 @@ public class StudentServiceImpl implements StudentService {
     @Override
     public List<StudentCourseVO> findCourses(int studentId) {
         if (studentMapper.findById(studentId) == null) {
-            throw new BusinessException(Code.PARAM_ERR, "学生不存在");
+            throw BusinessException.param("学生不存在");
         }
         return studentMapper.findStudentCourses(studentId);
     }
@@ -182,7 +169,7 @@ public class StudentServiceImpl implements StudentService {
     public StudentDetailVO getDetail(int studentId) {
         StudentDetailVO detail = studentMapper.findDetailById(studentId);
         if (detail == null) {
-            throw new BusinessException(Code.PARAM_ERR, "学生不存在");
+            throw BusinessException.param("学生不存在");
         }
         return detail;
     }

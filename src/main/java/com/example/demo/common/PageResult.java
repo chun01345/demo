@@ -1,6 +1,7 @@
 package com.example.demo.common;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
 
 import java.util.List;
 
@@ -9,22 +10,23 @@ import java.util.List;
  *
  * @param <T> 列表元素类型
  */
+@Getter
 public class PageResult<T> {
 
     @Schema(description = "总记录数")
-    private long total;
+    private final long total;
 
     @Schema(description = "当前页码，从 1 开始")
-    private int page;
+    private final int page;
 
     @Schema(description = "每页条数")
-    private int size;
+    private final int size;
 
     @Schema(description = "总页数")
-    private int totalPages;
+    private final int totalPages;
 
     @Schema(description = "当前页数据")
-    private List<T> list;
+    private final List<T> list;
 
     public PageResult(long total, int page, int size, List<T> list) {
         this.total = total;
@@ -34,24 +36,4 @@ public class PageResult<T> {
         this.totalPages = size <= 0 ? 0 : (int) ((total + size - 1) / size);
     }
 
-    public long getTotal() {
-        return total;
-    }
-
-    public int getPage() {
-        return page;
-    }
-
-    public int getSize() {
-        return size;
-    }
-
-    public int getTotalPages() {
-        return totalPages;
-    }
-
-    public List<T> getList() {
-        return list;
-    }
 }
-

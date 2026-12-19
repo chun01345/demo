@@ -1,8 +1,6 @@
 package com.example.demo.common.interceptors;
 
-import com.auth0.jwt.exceptions.AlgorithmMismatchException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
-import com.auth0.jwt.exceptions.SignatureVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.example.demo.annotation.Role;
@@ -38,9 +36,7 @@ public class JwtInterceptor implements HandlerInterceptor {
             jwt = JwtUtils.verify(token, JwtUtils.TYPE_ACCESS);
         } catch (TokenExpiredException e) {
             return reject(response, 401, "token 已过期");
-        } catch (SignatureVerificationException | AlgorithmMismatchException e) {
-            return reject(response, 401, "token 无效");
-        } catch (JWTVerificationException e) {//类型不匹配
+        } catch (JWTVerificationException e) {//签名错误、算法不匹配、类型不匹配等
             return reject(response, 401, "token 无效");
         } catch (Exception e) {
             return reject(response, 401, "未登录或 token 无效");

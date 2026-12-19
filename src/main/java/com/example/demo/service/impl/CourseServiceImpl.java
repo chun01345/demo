@@ -1,11 +1,10 @@
 package com.example.demo.service.impl;
 
-import com.example.demo.common.Code;
 import com.example.demo.entity.Course;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.mapper.CourseMapper;
 import com.example.demo.service.CourseService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
@@ -17,10 +16,10 @@ import java.util.List;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class CourseServiceImpl implements CourseService {
 
-    @Autowired
-    private CourseMapper courseMapper;
+    private final CourseMapper courseMapper;
     @Cacheable(cacheNames = "course:list", key = "'all'")
     @Override
     public List<Course> listAll() {
@@ -30,7 +29,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public void save(Course course) {
         if (courseMapper.save(course) == 0) {
-            throw new BusinessException(Code.PARAM_ERR, "保存课程失败");
+            throw BusinessException.param("保存课程失败");
         }
     }
 
@@ -41,7 +40,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public boolean update(Course course) {
         if (courseMapper.update(course) == 0) {
-            throw new BusinessException(Code.PARAM_ERR, "要更新的课程不存在");
+            throw BusinessException.param("要更新的课程不存在");
         }
         return true;
     }
@@ -57,10 +56,10 @@ public class CourseServiceImpl implements CourseService {
             rows = courseMapper.deleteById(id);
         } catch (DataIntegrityViolationException e) {
             // 外键约束：还有学生选这门课
-            throw new BusinessException(Code.PARAM_ERR, "该课程还有学生选修，不能删除");
+            throw BusinessException.param("该课程还有学生选修，不能删除");
         }
         if (rows == 0) {
-            throw new BusinessException(Code.PARAM_ERR, "要删除的课程不存在");
+            throw BusinessException.param("要删除的课程不存在");
         }
         return true;
     }
@@ -70,7 +69,7 @@ public class CourseServiceImpl implements CourseService {
     public Course getById(Long id) {
         Course course = courseMapper.findById(id);
         if (course == null) {
-            throw new BusinessException(Code.PARAM_ERR, "课程不存在");
+            throw BusinessException.param("课程不存在");
         }
         return course;
     }

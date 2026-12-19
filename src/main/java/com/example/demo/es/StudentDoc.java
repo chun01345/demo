@@ -1,5 +1,6 @@
 package com.example.demo.es;
 
+import com.example.demo.entity.Student;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -35,4 +36,15 @@ public class StudentDoc {
 
     @Field(type = FieldType.Integer)
     private Integer studentAge;
+
+    /** 学生实体 → ES 文档，重建索引和事务提交后的增量同步共用这一份映射 */
+    public static StudentDoc from(Student s) {
+        return StudentDoc.builder()
+                .studentId(s.getStudentId())
+                .studentName(s.getStudentName())
+                .studentSno(s.getStudentSno())
+                .studentMajor(s.getStudentMajor())
+                .studentAge(s.getStudentAge())
+                .build();
+    }
 }

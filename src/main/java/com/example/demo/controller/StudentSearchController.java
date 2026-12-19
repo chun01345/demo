@@ -6,8 +6,8 @@ import com.example.demo.es.StudentDoc;
 import com.example.demo.es.StudentSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,12 +24,12 @@ import java.util.Map;
  */
 @Slf4j
 @Tag(name = "搜索", description = "基于 Elasticsearch 的学生搜索")
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/search")
 public class StudentSearchController {
 
-    @Autowired
-    private StudentSearchService studentSearchService;
+    private final StudentSearchService studentSearchService;
 
     @Operation(summary = "搜索学生")
     @GetMapping("/students")

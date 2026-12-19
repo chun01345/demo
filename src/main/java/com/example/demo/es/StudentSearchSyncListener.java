@@ -1,8 +1,7 @@
 package com.example.demo.es;
 
-import com.example.demo.entity.Student;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -14,25 +13,18 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class StudentSearchSyncListener {
 
-    @Autowired
-    private StudentSearchRepository repository;
+    private final StudentSearchRepository repository;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onSaved(StudentSavedEvent event) {
-        Student s = event.student();
         try {
-            repository.save(StudentDoc.builder()
-                    .studentId(s.getStudentId())
-                    .studentName(s.getStudentName())
-                    .studentSno(s.getStudentSno())
-                    .studentMajor(s.getStudentMajor())
-                    .studentAge(s.getStudentAge())
-                    .build());
-            log.info("学生已同步到 ES studentId={}", s.getStudentId());
+            repository.save(StudentDoc.from(event.student()));
+            log.info("学生已同步到 ES studentId={}", event.student().getStudentId());
         } catch (Exception e) {
-            log.warn("同步学生到 ES 失败 studentId={}: {}", s.getStudentId(), e.getMessage());
+            log.warn("同步学生到 ES 失败 studentId={}: {}", event.student().getStudentId(), e.getMessage());
         }
     }
 

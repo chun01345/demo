@@ -2,7 +2,6 @@ package com.example.demo.controller;
 
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.example.demo.annotation.Phone;
-import com.example.demo.common.Code;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.User;
@@ -16,8 +15,8 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,6 +30,7 @@ import java.util.Map;
 @Validated
 @Tag(name = "账号", description = "登录、注册、刷新令牌")
 @Slf4j
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/users")
 public class
@@ -39,8 +39,7 @@ UserController {
     private static final long ACCESS_TTL = 2 * 3600L;
     /** refresh 有效期：7 天 */
     private static final long REFRESH_TTL = 7 * 24 * 3600L;
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
 
     @Operation(summary = "登录")
@@ -50,7 +49,7 @@ UserController {
         User user = userService.loginByPassword(dto.getUserName(), dto.getPassword());
         Map<String, Object> data = issueTokens(user);
         log.info("用户登录成功 userId={} role={}", user.getId(), user.getRole());
-        return new Result<>(Code.SUCCESS, "登录成功", data);
+        return Result.ok("登录成功", data);
     }
 
     @Operation(summary = "注册学生账号")
@@ -58,7 +57,7 @@ UserController {
     @PostMapping("/register")
     public Result<Void> register(@Valid @RequestBody RegisterDTO dto) {
         userService.register(dto);
-        return new Result<>(Code.SUCCESS, "注册成功");
+        return Result.okMessage("注册成功");
     }
 
     @Operation(summary = "刷新 access token")
@@ -84,7 +83,7 @@ UserController {
         data.put("tokenType", "Bearer");
         data.put("accessToken", access);
         data.put("expiresIn", (int) ACCESS_TTL);
-        return new Result<>(200, "刷新成功", data);
+        return Result.ok("刷新成功", data);
     }
 
 
@@ -117,7 +116,7 @@ UserController {
             claims.put("studentId", String.valueOf(user.getStudentId()));
         }
 
-        String access  = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, ACCESS_TTL);
+        String access = JwtUtils.getToken(claims, JwtUtils.TYPE_ACCESS, ACCESS_TTL);
         String refresh = JwtUtils.getToken(claims, JwtUtils.TYPE_REFRESH, REFRESH_TTL);
 
         Map<String, Object> data = new HashMap<>();

@@ -1,7 +1,6 @@
 package com.example.demo.controller;
 
 import com.example.demo.annotation.Role;
-import com.example.demo.common.Code;
 import com.example.demo.common.Result;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.object.vo.CourseOptionVO;
@@ -10,7 +9,7 @@ import com.example.demo.service.EnrollmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,45 +24,43 @@ import java.util.List;
  */
 @Tag(name = "我的", description = "学生个人中心：我的课程与选课")
 @Role("STUDENT")
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/me")
 public class MeController {
 
-    @Autowired
-    private EnrollmentService enrollmentService;
+    private final EnrollmentService enrollmentService;
 
     @Operation(summary = "我的课程与成绩")
     @GetMapping("/courses")
     public Result<List<StudentCourseVO>> myCourses(HttpServletRequest request) {
-        return new Result<>(Code.SUCCESS, "查询成功",
-                enrollmentService.myCourses(currentStudentId(request)));
+        return Result.ok("查询成功", enrollmentService.myCourses(currentStudentId(request)));
     }
 
     @Operation(summary = "可选课程（含是否已选）")
     @GetMapping("/courses/available")
     public Result<List<CourseOptionVO>> available(HttpServletRequest request) {
-        return new Result<>(Code.SUCCESS, "查询成功",
-                enrollmentService.listAvailable(currentStudentId(request)));
+        return Result.ok("查询成功", enrollmentService.listAvailable(currentStudentId(request)));
     }
 
     @Operation(summary = "选课")
     @PostMapping("/courses/{courseId}")
     public Result<Void> enroll(HttpServletRequest request, @PathVariable Long courseId) {
         enrollmentService.enroll(currentStudentId(request), courseId);
-        return new Result<>(Code.SUCCESS, "选课成功");
+        return Result.okMessage("选课成功");
     }
 
     @Operation(summary = "退课")
     @DeleteMapping("/courses/{courseId}")
     public Result<Void> drop(HttpServletRequest request, @PathVariable Long courseId) {
         enrollmentService.drop(currentStudentId(request), courseId);
-        return new Result<>(Code.SUCCESS, "退课成功");
+        return Result.okMessage("退课成功");
     }
 
     private Long currentStudentId(HttpServletRequest request) {
         Object value = request.getAttribute("studentId");
         if (value == null) {
-            throw new BusinessException(Code.PARAM_ERR, "当前账号未绑定学生信息");
+            throw BusinessException.param("当前账号未绑定学生信息");
         }
         return Long.valueOf(value.toString());
     }

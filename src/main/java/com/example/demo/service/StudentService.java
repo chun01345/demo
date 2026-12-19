@@ -23,7 +23,7 @@ public interface StudentService {
 
     List<Student> listAll();
 
-    PageResult<Student> findByPage(StudentQueryDTO query);;
+    PageResult<Student> findByPage(StudentQueryDTO query);
 
     List<StudentCourseVO> findCourses(int studentId);
 
@@ -34,4 +34,3 @@ public interface StudentService {
 
 }
 //服务类接口
-

@@ -1,12 +1,11 @@
 package com.example.demo.es;
 
 import com.example.demo.common.Code;
-import com.example.demo.entity.Student;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.SystemException;
 import com.example.demo.mapper.StudentMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
@@ -25,16 +24,12 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class StudentSearchServiceImpl implements StudentSearchService {
 
-    @Autowired
-    private ElasticsearchOperations operations;
-
-    @Autowired
-    private StudentSearchRepository repository;
-
-    @Autowired
-    private StudentMapper studentMapper;
+    private final ElasticsearchOperations operations;
+    private final StudentSearchRepository repository;
+    private final StudentMapper studentMapper;
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_RESULT_WINDOW = 10_000;
@@ -58,8 +53,8 @@ public class StudentSearchServiceImpl implements StudentSearchService {
         NativeQuery query = NativeQuery.builder()
                 .withQuery(q -> q.multiMatch(m -> m
                         .fields("studentName", "studentSno", "studentMajor")
-                        .query(keyword)))//.query(keyword)
-                .withPageable(PageRequest.of(Math.max(pageNum - 1, 0), pageSize))
+                        .query(keyword)))
+                .withPageable(PageRequest.of(pageNum - 1, pageSize))
                 .withHighlightQuery(new HighlightQuery(
                         new Highlight(List.of(new HighlightField("studentName"))),
                         StudentDoc.class))
@@ -77,7 +72,7 @@ public class StudentSearchServiceImpl implements StudentSearchService {
     public int rebuildIndex() {
         // 先把数据从 MySQL 读出来：这一步失败属于数据库问题，不该混进下面的 ES 兜底
         List<StudentDoc> docs = studentMapper.findAll().stream()
-                .map(this::toDoc)
+                .map(StudentDoc::from)
                 .toList();
 
         try {
@@ -86,8 +81,7 @@ public class StudentSearchServiceImpl implements StudentSearchService {
             if (indexOps.exists()) {
                 indexOps.delete();
             }
-            indexOps.create();
-            indexOps.putMapping(indexOps.createMapping());
+            indexOps.createWithMapping();
 
             repository.saveAll(docs);
             return docs.size();
@@ -99,13 +93,4 @@ public class StudentSearchServiceImpl implements StudentSearchService {
         }
     }
 
-    private StudentDoc toDoc(Student s) {
-        return StudentDoc.builder()
-                .studentId(s.getStudentId())
-                .studentName(s.getStudentName())
-                .studentSno(s.getStudentSno())
-                .studentMajor(s.getStudentMajor())
-                .studentAge(s.getStudentAge())
-                .build();
-    }
 }

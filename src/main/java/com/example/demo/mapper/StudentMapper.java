@@ -1,32 +1,30 @@
 package com.example.demo.mapper;
 
-
 import com.example.demo.entity.Student;
+import com.example.demo.object.dto.student.StudentQueryDTO;
 import com.example.demo.object.vo.StudentCourseVO;
 import com.example.demo.object.vo.StudentDetailVO;
-import org.apache.ibatis.annotations.*;
+import org.apache.ibatis.annotations.Param;
 
-import java.util.List;import com.example.demo.object.dto.student.StudentQueryDTO;
+import java.util.List;
 
-@Mapper
 public interface StudentMapper {
 
+    int update(Student student);
 
-        int update(Student student);
+    int deleteById(int studentId);
 
-        int deleteById(int studentId);
+    Student findById(int studentId);
 
-        Student findById(int studentId);
+    List<Student> findAll();
 
-        List<Student> findAll();
+    List<StudentCourseVO> findStudentCourses(int studentId);
 
-        List<StudentCourseVO> findStudentCourses(int studentId);
+    StudentDetailVO findDetailById(@Param("studentId") int studentId);
 
-        StudentDetailVO findDetailById(@Param("studentId") int studentId);
+    long count(StudentQueryDTO query);
 
-        long count(StudentQueryDTO query);
+    List<Student> findByPage(StudentQueryDTO query);
 
-        List<Student> findByPage(StudentQueryDTO query);
-
-        int register(Student student);
+    int register(Student student);
 }
