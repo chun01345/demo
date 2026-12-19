@@ -20,15 +20,15 @@
 | API 文档 | springdoc-openapi 2.8.17 |
 | 构建 | Maven |
 
-依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`spring-boot-starter-cache`、`spring-boot-starter-data-redis`、`commons-pool2`、`spring-boot-starter-data-elasticsearch`、`springdoc-openapi-starter-webmvc-ui`、`java-jwt`、`hutool-all`、`lombok`、`spring-boot-starter-test`。
+依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`spring-boot-starter-cache`、`spring-boot-starter-data-redis`、`commons-pool2`、`spring-boot-starter-data-elasticsearch`、`springdoc-openapi-starter-webmvc-ui`、`knife4j-openapi3-jakarta-spring-boot-starter`、`java-jwt`、`hutool-all`、`lombok`、`spring-boot-starter-test`。
 
-> 项目已从 Spring Boot 4 降到 3.5，Knife4j 4.5 现在可以直接接入；当前接口文档仍用 springdoc-openapi 2.8.17（访问 `/swagger-ui/index.html`）。
+> 项目已从 Spring Boot 4 降到 3.5；接口文档使用 springdoc-openapi 2.8.17（访问 `/swagger-ui/index.html`），同时引入了 Knife4j 5.0.0 的 starter。
 
 ## 目录结构
 
 ```
 src/main/java/com/example/demo/
-├── DemoApplication.java          启动类（@MapperScan + @EnableCaching）
+├── DemoApplication.java          启动类（@MapperScan）
 ├── annotation/
 │   ├── Phone.java                手机号校验注解（FIELD + PARAMETER）
 │   ├── validation/PhoneValidator.java  校验器：11 位数字，13/14/15/17/18/19 开头
@@ -63,14 +63,15 @@ src/main/java/com/example/demo/
 ├── object/
 │   ├── dto/                      course、login、student 三组入参（Save/Update/Query）
 │   ├── vo/                       StudentVO、StudentCourseVO、StudentDetailVO、CourseVO 等 6 个
-│   └── converter/                StudentandCourseConverter、RegisterConverter
+│   └── converter/                StudentandCourseConverter
 └── service/                      5 组接口 + impl（Student / Course / User / Enrollment / UploadPhoto）
 
 src/main/resources/
 ├── application.yml               数据源 + Redis + ES + MyBatis + 上传目录
 ├── logback.xml                   日志配置
 ├── mapper/                       4 个 MyBatis XML：Student / Course / User / Enrollment
-├── sql/                          建表与初始化脚本：course / student / user / student_course
+├── sql/                          建表与初始化脚本：course / student / user / student_course，reset.sql 用于清空四张表
+├── redis/Message.redis           Redis Stream 命令笔记（学习用）
 └── static/cors-test.html         跨域 + JWT 验证页
 ```
 
@@ -104,9 +105,9 @@ source src/main/resources/sql/user.sql;
 source src/main/resources/sql/student_course.sql;
 ```
 
-> 也可以在 IDEA 的数据库控制台里按同样顺序执行这三个文件。
+> 也可以在 IDEA 的数据库控制台里按同样顺序执行这四个文件。
 
-`student.sql` 里的初始密码是 BCrypt 哈希，明文统一为 **`123456`**，导入后即可用「张三 / 123456」登录。
+`user.sql` 里的初始密码是 BCrypt 哈希，明文统一为 **`123456`**，导入后即可用学号 `2024001 / 123456` 登录；管理员账号是 `admin / 123456`。
 
 ## 配置
 
@@ -244,15 +245,16 @@ Content-Type: application/json
 | `/api/v1/users/login` | 登录 |
 | `/api/v1/users/register` | 注册 |
 | `/api/v1/users/refresh` | 刷新（靠 refresh 自身校验，不需要 access） |
-| `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html` | API 文档 |
+| `/api/v1/users/code`、`/api/v1/users/login/code` | 发送登录验证码、验证码登录 |
+| `/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html`、`/doc.html`、`/swagger-resources/**`、`/webjars/**` | API 文档 |
 | `/uploads/**` | 上传文件的静态访问（图片要能被 `<img>` 直接加载，故不拦） |
 | `/cors-test.html`、`/favicon.ico` | 跨域验证页与站点图标 |
 | `/error` | 错误转发 |
 
-其余请求都会经过 `JwtInterceptor` 校验，失败返回 **HTTP 401**：
+其余请求都会经过 `JwtInterceptor` 校验，token 缺失或无效时返回 **HTTP 401**：
 
 ```json
-{ "code": 401, "msg": "未登录或 token 无效", "data": null }
+{ "code": 401, "msg": "token 无效", "data": null }
 ```
 
 `OPTIONS` 预检请求直接放行，不会被拦截。
@@ -261,9 +263,9 @@ Content-Type: application/json
 
 | 情况 | msg |
 | --- | --- |
-| 未携带 token / 无法解析 | 未登录或 token 无效 |
-| 签名错误、算法不匹配 | token 无效 |
+| 未携带 token / 无法解析 / 签名错误 / 算法或类型不匹配 | token 无效 |
 | 已过期 | token 已过期 |
+| 其他未预期的校验异常（兜底） | 未登录或 token 无效 |
 
 > 密钥当前写在 `JwtUtils.SECRET`，生产环境应改为配置项并定期更换。
 
@@ -315,7 +317,6 @@ Content-Type: application/json
 - `config/CacheConfig` 上 `@EnableCaching`，并定义 `RedisCacheManager`
 - 值用 JSON 序列化（Spring Boot 3 用 Jackson 2，选 `GenericJackson2JsonRedisSerializer`）
 - key 前缀 `demo:cache:`，列表 10 分钟、详情 30 分钟
-- **`immediateWrites(true)`**：Spring Data Redis 4 默认异步写缓存，不设这一项 `@CacheEvict` 只会入队、不会立刻发 `DEL`，会出现“更新后仍读到旧缓存”
 
 ### 2. 注解
 
@@ -522,7 +523,8 @@ spring:
 | `JWTVerificationException` | 401 | token 验签失败或类型不匹配 |
 | `NoResourceFoundException` | 404 | 接口 / 静态资源不存在 |
 | `DataAccessException` | 500 | 数据库异常，日志记录详细堆栈 |
-| `SystemException` / 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
+| `SystemException` | 500 | 返回具体的系统异常码和提示信息 |
+| 其他 `Exception` | 500 | 兜底提示「系统繁忙，请稍后再试」 |
 
 业务校验放在 Service 层：更新/删除影响 0 行、按 ID 查不到、学号或手机号重复（`DuplicateKeyException`）、分页条数超过 100 都会抛 `BusinessException`，由 `ResultControllerAdvice` 转成 400 + 统一响应。
 
