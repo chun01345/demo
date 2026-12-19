@@ -40,7 +40,12 @@ spring:
           min-idle: 4
           max-wait: 2s
           time-between-eviction-runs: 30s
-
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: admin
+    password: 123456
+    virtual-host: /
 
 #  服务器端口
 server:

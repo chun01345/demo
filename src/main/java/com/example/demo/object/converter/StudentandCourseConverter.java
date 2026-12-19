@@ -5,6 +5,7 @@ import com.example.demo.entity.Student;
 import com.example.demo.object.dto.course.CourseSaveDTO;
 import com.example.demo.object.dto.course.CourseUpdateDTO;
 import com.example.demo.object.dto.student.StudentSaveDTO;
+import com.example.demo.object.dto.student.StudentUpdateDTO;
 import com.example.demo.object.vo.CourseVO;
 import com.example.demo.object.vo.StudentVO;
 
@@ -28,6 +29,13 @@ public final class StudentandCourseConverter {
         s.setStudentEnrollDate(dto.getStudentEnrollDate());
         String phone = dto.getStudentTelephone();
         s.setStudentTelephone(phone == null || phone.isBlank() ? null : phone.trim());
+        return s;
+    }
+
+    /** 修改学生：先按公共字段转换，再带上主键 */
+    public static Student toEntity(StudentUpdateDTO dto) {
+        Student s = toEntity((StudentSaveDTO) dto);
+        s.setStudentId(dto.getStudentId());
         return s;
     }
 

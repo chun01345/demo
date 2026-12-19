@@ -1,6 +1,6 @@
 # 学生选课管理（Spring Boot + MyBatis）
 
-一个基于 Spring Boot + MyBatis + MySQL 的学生 / 课程管理示例，覆盖分层开发、DTO/VO 解耦、自定义校验注解、统一响应、全局异常、CORS、resultMap 多表映射、分页查询，以及基于 JWT + BCrypt 的登录鉴权。
+一个基于 Spring Boot + MyBatis + MySQL 的学生 / 课程管理示例，覆盖分层开发、DTO/VO 解耦、自定义校验注解、统一响应、全局异常、CORS、resultMap 多表映射、分页查询，基于 JWT + BCrypt 的登录鉴权，以及 RabbitMQ 异步同步 Elasticsearch。
 
 ## 技术栈
 
@@ -13,6 +13,7 @@
 | JWT | java-jwt 4.6.2 |
 | 密码加密 | hutool BCrypt 5.8.48 |
 | 缓存 | Spring Cache + Redis（Lettuce 连接池） |
+| 消息队列 | RabbitMQ（spring-boot-starter-amqp） |
 | 搜索 | Spring Data Elasticsearch 5.5 |
 | 分词插件 | analysis-ik（外部插件，版本需与 ES 一致） |
 | 连接池 | HikariCP（数据源）、commons-pool2（Redis） |
@@ -20,7 +21,7 @@
 | API 文档 | springdoc-openapi 2.8.17 |
 | 构建 | Maven |
 
-依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`spring-boot-starter-cache`、`spring-boot-starter-data-redis`、`commons-pool2`、`spring-boot-starter-data-elasticsearch`、`springdoc-openapi-starter-webmvc-ui`、`knife4j-openapi3-jakarta-spring-boot-starter`、`java-jwt`、`hutool-all`、`lombok`、`spring-boot-starter-test`。
+依赖：`spring-boot-starter-web`、`mybatis-spring-boot-starter`、`mysql-connector-j`、`spring-boot-starter-validation`、`spring-boot-starter-cache`、`spring-boot-starter-data-redis`、`commons-pool2`、`spring-boot-starter-amqp`、`spring-boot-starter-data-elasticsearch`、`springdoc-openapi-starter-webmvc-ui`、`knife4j-openapi3-jakarta-spring-boot-starter`、`java-jwt`、`hutool-all`、`lombok`、`spring-boot-starter-test`。
 
 > 项目已从 Spring Boot 4 降到 3.5；接口文档使用 springdoc-openapi 2.8.17（访问 `/swagger-ui/index.html`），同时引入了 Knife4j 5.0.0 的 starter。
 
@@ -43,6 +44,7 @@ src/main/java/com/example/demo/
 │   └── utils/JwtUtils.java       生成 / 校验 JWT 双令牌
 ├── config/
 │   ├── CacheConfig.java          Redis 缓存：TTL 抖动、JSON 序列化、异常降级
+│   ├── RabbitMqConfig.java       RabbitMQ 队列声明 + JSON 消息转换器
 │   ├── SwaggerConfig.java        OpenAPI 文档信息 + Bearer 认证
 │   └── WebConfig.java            拦截器、全局 CORS、/uploads/** 静态映射、/api/v1 前缀
 ├── controller/                   6 个，按资源划分
@@ -58,9 +60,12 @@ src/main/java/com/example/demo/
 │   ├── StudentSearchRepository.java
 │   ├── StudentSearchService.java / StudentSearchServiceImpl.java  NativeQuery + 高亮 + 重建索引
 │   ├── StudentSavedEvent.java / StudentDeletedEvent.java  领域事件
-│   └── StudentSearchSyncListener.java  @TransactionalEventListener(AFTER_COMMIT)
+│   └── StudentSearchSyncListener.java  事务提交后发送 RabbitMQ 同步消息
 ├── exception/                    BusinessException / SystemException
 ├── mapper/                       Student / Course / User / Enrollment（接口）
+├── mq/                           RabbitMQ 同步消息与消费者
+│   ├── StudentSyncMessage.java   学生同步消息（SAVE / DELETE）
+│   └── StudentSyncConsumer.java  @RabbitListener 消费消息写 / 删 ES
 ├── object/
 │   ├── dto/                      course、login、student 三组入参（Save/Update/Query）
 │   ├── vo/                       StudentVO、StudentCourseVO、StudentDetailVO、CourseVO 等 6 个
@@ -68,11 +73,10 @@ src/main/java/com/example/demo/
 └── service/                      5 组接口 + impl（Student / Course / User / Enrollment / UploadPhoto）
 
 src/main/resources/
-├── application.yml               数据源 + Redis + ES + MyBatis + 上传目录
+├── application.yml               数据源 + Redis + RabbitMQ + ES + MyBatis + 上传目录
 ├── logback.xml                   日志配置
 ├── mapper/                       4 个 MyBatis XML：Student / Course / User / Enrollment
 ├── sql/                          建表与初始化脚本：course / student / user / student_course，reset.sql 用于清空四张表
-├── redis/Message.redis           Redis Stream 命令笔记（学习用）
 └── static/cors-test.html         跨域 + JWT 验证页
 ```
 
@@ -124,6 +128,12 @@ spring:
     multipart:            # 文件上传大小限制，超限由全局异常处理器转成 400
       max-file-size: 5MB
       max-request-size: 10MB
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: admin
+    password: 123456
+    virtual-host: /
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
@@ -140,6 +150,7 @@ file:
 - `map-underscore-to-camel-case` 负责 `create_time → createTime` 这类自动映射
 - `StudentCourseVO`、`CourseVO` 不在 `entity` 包下，XML 里使用全限定名
 - `file.upload-dir` 用相对路径，`uploads/` 已在 `.gitignore` 里；要放别处就写绝对路径，例如 `D:/uploads/demo`
+- RabbitMQ 管理页：`http://localhost:15672`，本地演示账号 `admin / 123456`
 
 ## 运行
 
@@ -376,10 +387,24 @@ spring:
 
 ### 2. 同步机制
 
-- 新增 / 修改学生：发布 `StudentSavedEvent`
-- 删除学生：发布 `StudentDeletedEvent`
-- 监听器使用 `@TransactionalEventListener(phase = AFTER_COMMIT)`：事务提交成功后才写 ES，避免“库回滚了、ES 却写进去”
-- 同步失败只记日志、不影响主流程（MySQL 是主库，ES 是旁路）
+学生数据的新增、修改、删除通过 RabbitMQ 异步同步到 ES：
+
+```text
+StudentServiceImpl 写 MySQL
+  → 发布 StudentSavedEvent / StudentDeletedEvent
+  → StudentSearchSyncListener（AFTER_COMMIT，事务提交后才执行）
+  → RabbitTemplate → 默认交换机 "" → student.sync.queue
+  → StudentSyncConsumer（@RabbitListener）
+       ├─ SAVE   → repository.save(message.doc())
+       └─ DELETE → repository.deleteById(message.studentId())
+```
+
+- 新增 / 修改学生：发布 `StudentSavedEvent`，消息带完整学生快照（`StudentDoc.from(student)`）
+- 删除学生：发布 `StudentDeletedEvent`，消息只带 `studentId`
+- 监听器使用 `@TransactionalEventListener(phase = AFTER_COMMIT)`：事务提交成功后才发消息，回滚不会发
+- `RabbitMqConfig` 声明持久化队列 `student.sync.queue`，并注册 `Jackson2JsonMessageConverter`；消息体是 `StudentSyncMessage` 序列化后的 JSON，用 `action` 区分 `SAVE` / `DELETE`
+- 发送消息失败只记 WARN 日志，不影响 MySQL 主流程（MySQL 是主库，ES 是旁路）
+- 当前最简版只用默认交换机直发队列，未配置重试和死信队列；消费异常时消息按 RabbitMQ 默认行为重新入队
 
 ### 3. 接口
 
@@ -391,6 +416,7 @@ spring:
 ### 4. 注意
 
 - ES 必须先启动，否则搜索接口报连接失败
+- RabbitMQ 必须先启动，否则学生同步消息发不出去（会记 WARN 日志）
 - 首次启动、或数据与索引不一致时，先调一次 `/api/v1/search/rebuild`
 - 索引名与字段定义见 `StudentDoc`（`@Document`）
 

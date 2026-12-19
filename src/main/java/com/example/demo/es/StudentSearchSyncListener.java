@@ -1,40 +1,45 @@
 package com.example.demo.es;
 
+import com.example.demo.config.RabbitMqConfig;
+import com.example.demo.mq.StudentSyncMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * 学生数据变更 → 同步到 ES
- * 用 @TransactionalEventListener(AFTER_COMMIT)：事务提交成功后才同步，
- * 避免“数据库回滚了、ES 却写进去了”。
+ * 学生数据变更 → MySQL 事务提交后发送 RabbitMQ 消息，由消费者写 ES。
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class StudentSearchSyncListener {
 
-    private final StudentSearchRepository repository;
+    private final RabbitTemplate rabbitTemplate;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onSaved(StudentSavedEvent event) {
         try {
-            repository.save(StudentDoc.from(event.student()));
-            log.info("学生已同步到 ES studentId={}", event.student().getStudentId());
+            rabbitTemplate.convertAndSend(
+                    RabbitMqConfig.STUDENT_SYNC_QUEUE,
+                    StudentSyncMessage.save(event.student()));
         } catch (Exception e) {
-            log.warn("同步学生到 ES 失败 studentId={}: {}", event.student().getStudentId(), e.getMessage());
+            log.warn("发送学生同步消息失败 studentId={}: {}",
+                    event.student().getStudentId(), e.getMessage());
         }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onDeleted(StudentDeletedEvent event) {
         try {
-            repository.deleteById(event.studentId());
-            log.info("学生已从 ES 删除 studentId={}", event.studentId());
+            rabbitTemplate.convertAndSend(
+                    RabbitMqConfig.STUDENT_SYNC_QUEUE,
+                    StudentSyncMessage.delete(event.studentId()));
         } catch (Exception e) {
-            log.warn("从 ES 删除学生失败 studentId={}: {}", event.studentId(), e.getMessage());
+            log.warn("发送学生删除同步消息失败 studentId={}: {}",
+                    event.studentId(), e.getMessage());
         }
     }
 }

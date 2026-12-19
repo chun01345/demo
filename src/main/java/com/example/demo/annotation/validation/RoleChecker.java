@@ -19,7 +19,14 @@ public class RoleChecker {
         if (role == null) {//说明没有 @Role 注解
             return true;
         }
-        return currentRole != null//当前角色不为空
-                && Arrays.stream(role.value()).anyMatch(currentRole::equals);
+        if (currentRole == null) {
+            return false;
+        }
+        for (String allowedRole : role.value()) {
+            if (currentRole.equals(allowedRole)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
