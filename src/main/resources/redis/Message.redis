@@ -1,0 +1,8 @@
+-- 添加消息
+XADD stream.orders * orderId 1001 amount 99
+-- 创建消费者组
+XGROUP CREATE stream.orders g1 0 MKSTREAM
+-- 读取消息
+XREADGROUP GROUP g1 c1 COUNT 10 STREAMS stream.orders >
+-- 确认
+XACK stream.orders g1 消息ID
