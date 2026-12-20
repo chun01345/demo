@@ -351,7 +351,7 @@ demo:cache:course:item::1
 
 ```bash
 # 第一次查列表：日志出现 SQL
-curl -s http://127.0.0.1:8080/api/v1/course -H "Authorization: Bearer <accessToken>"
+curl -s http://127.0.0.1:8080/api/v1/courses -H "Authorization: Bearer <accessToken>"
 # 第二次：没有 SQL，直接命中缓存
 ```
 
@@ -472,11 +472,11 @@ StudentServiceImpl 写 MySQL
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/v1/course` | 课程列表 |
-| GET | `/api/v1/course/{id}` | 按 ID 查询，不存在返回「课程不存在」 |
-| POST | `/api/v1/course` | 新增 |
-| PUT | `/api/v1/course` | 修改，不存在返回「要更新的课程不存在」 |
-| DELETE | `/api/v1/course/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
+| GET | `/api/v1/courses` | 课程列表 |
+| GET | `/api/v1/courses/{id}` | 按 ID 查询，不存在返回「课程不存在」 |
+| POST | `/api/v1/courses` | 新增 |
+| PUT | `/api/v1/courses` | 修改，不存在返回「要更新的课程不存在」 |
+| DELETE | `/api/v1/courses/{id}` | 删除；有学生选修时被外键拦截，返回「该课程还有学生选修，不能删除」 |
 
 ### 文件上传
 

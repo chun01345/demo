@@ -94,7 +94,7 @@ springdoc:
         - '/api/v1/students/**'
     - group: "course"
       paths-to-match:
-        - '/api/v1/course/**'
+        - '/api/v1/courses/**'
     - group: "me"
       paths-to-match:
         - '/api/v1/me/**'
