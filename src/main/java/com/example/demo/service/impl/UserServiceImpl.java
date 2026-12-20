@@ -56,6 +56,22 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public void changePassword(Long userId, String oldPassword, String newPassword) {
+        User user = userMapper.findById(userId);
+        if (user == null) {
+            throw BusinessException.param("账号不存在");
+        }
+        if (!BCrypt.checkpw(oldPassword, user.getPassword())) {
+            throw BusinessException.param("原密码错误");
+        }
+        if (BCrypt.checkpw(newPassword, user.getPassword())) {
+            throw BusinessException.param("新密码不能与原密码相同");
+        }
+        userMapper.updatePassword(userId, BCrypt.hashpw(newPassword, BCrypt.gensalt()));
+    }
+
+    @Override
+    @Transactional
     public void register(RegisterDTO dto) {
         // 1. 先建学生（学生表不存密码）
         Student student = StudentandCourseConverter.toEntity(dto);

@@ -37,6 +37,7 @@ public class StudentServiceImpl implements StudentService {
 
 
 
+    //新增加
     @Override
     public boolean register(Student student) {
         try {

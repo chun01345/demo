@@ -27,4 +27,16 @@
         where s.student_telephone = #{phone}
     </select>
 
+    <select id="findById" resultType="User">
+        select <include refid="Base_UserColumns"/>
+        from `user`
+        where id = #{id}
+    </select>
+
+    <update id="updatePassword">
+        update `user`
+        set password = #{password}
+        where id = #{id}
+    </update>
+
 </mapper>

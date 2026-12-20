@@ -9,4 +9,8 @@ public interface UserMapper {
     int insert(User user);
 
     User findByPhone(@Param("phone") String phone);
+
+    User findById(@Param("id") Long id);
+
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
 }

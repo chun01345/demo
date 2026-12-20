@@ -18,7 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class StudentSearchSyncListener {
 
     private final RabbitTemplate rabbitTemplate;
-
+    // 反射调用，监听 StudentSavedEvent事件
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onSaved(StudentSavedEvent event) {
         try {

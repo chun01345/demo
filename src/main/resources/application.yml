@@ -11,13 +11,11 @@ spring:
 #    jackson时区
   jackson:
     time-zone: Asia/Shanghai
-
 #  Elasticsearch（可选功能：学生搜索）
   elasticsearch:
     uris: http://127.0.0.1:9200
     connection-timeout: 3s
     socket-timeout: 5s
-
 #  文件上传大小限制
   servlet:
     multipart:
@@ -47,21 +45,23 @@ spring:
     password: 123456
     virtual-host: /
 
-#  服务器端口
-server:
-  port: 8080
-#  端口号
 
 #  mybatis配置
 mybatis:
   mapper-locations: classpath:mapper/*.xml
-#  mapper文件位置
-#  实体类包路径
+  #  mapper文件位置
+  #  实体类包路径
   type-aliases-package: com.example.demo.entity
 
-#  配置驼峰命名转换
+  #  配置驼峰命名转换
   configuration:
     map-underscore-to-camel-case: true
+
+
+#  服务器端口
+server:
+  port: 8080
+#  端口号
 
 
 #  日志配置

@@ -18,4 +18,7 @@ public interface UserService {
 
     User loginByCode(String phone, String code);
 
+    /** 修改当前登录用户的密码 */
+    void changePassword(Long userId, String oldPassword, String newPassword);
+
 }

@@ -15,6 +15,7 @@ public class StudentSyncConsumer {
     private final StudentSearchRepository repository;
 
     // 消费学生数据变更消息
+    //@RabbitListener创建监听当有消息传来的时候调用
     @RabbitListener(queues = RabbitMqConfig.STUDENT_SYNC_QUEUE)
     public void consume(StudentSyncMessage message) {
         if (message.action() == StudentSyncMessage.Action.DELETE) {

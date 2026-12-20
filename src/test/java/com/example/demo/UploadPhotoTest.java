@@ -53,6 +53,7 @@ class UploadPhotoTest {
         Map<String, String> claims = new HashMap<>();
         claims.put("studentId", "1");
         claims.put("studentName", "张三");
+        claims.put("role", "STUDENT");
         return claims;
     }
 

@@ -5,6 +5,7 @@ import com.example.demo.annotation.Phone;
 import com.example.demo.common.Result;
 import com.example.demo.common.utils.JwtUtils;
 import com.example.demo.entity.User;
+import com.example.demo.object.dto.login.ChangePasswordDTO;
 import com.example.demo.object.dto.login.CodeLoginDTO;
 import com.example.demo.object.dto.login.LoginDTO;
 import com.example.demo.object.dto.login.RefreshTokenDTO;
@@ -13,6 +14,7 @@ import com.example.demo.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -102,6 +104,15 @@ UserController {
     public Result<Map<String, Object>> loginByCode(@Valid @RequestBody CodeLoginDTO dto) {
         User user = userService.loginByCode(dto.getPhone(), dto.getCode());
         return Result.ok("登录成功", issueTokens(user));
+    }
+
+    @Operation(summary = "修改密码")
+    @PutMapping("/password")
+    public Result<Void> changePassword(@Valid @RequestBody ChangePasswordDTO dto,
+                                       HttpServletRequest request) {
+        Long userId = Long.valueOf(request.getAttribute("userId").toString());
+        userService.changePassword(userId, dto.getOldPassword(), dto.getNewPassword());
+        return Result.okMessage("密码修改成功");
     }
 
 

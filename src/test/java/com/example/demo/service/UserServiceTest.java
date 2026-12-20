@@ -38,6 +38,34 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("修改密码：原密码正确时，新密码可以登录")
+    void changePasswordOk() {
+        User user = userService.loginByPassword("2024001", "123456");
+        userService.changePassword(user.getId(), "123456", "newPass123");
+
+        User changed = userService.loginByPassword("2024001", "newPass123");
+        assertNotNull(changed);
+        assertThrows(BusinessException.class,
+                () -> userService.loginByPassword("2024001", "123456"));
+    }
+
+    @Test
+    @DisplayName("修改密码：原密码错误抛业务异常")
+    void changePasswordWrongOld() {
+        User user = userService.loginByPassword("2024001", "123456");
+        assertThrows(BusinessException.class,
+                () -> userService.changePassword(user.getId(), "wrong", "newPass123"));
+    }
+
+    @Test
+    @DisplayName("修改密码：新密码不能与原密码相同")
+    void changePasswordSameAsOld() {
+        User user = userService.loginByPassword("2024001", "123456");
+        assertThrows(BusinessException.class,
+                () -> userService.changePassword(user.getId(), "123456", "123456"));
+    }
+
+    @Test
     @DisplayName("注册后可以用新账号登录")
     void registerThenLogin() {
         RegisterDTO dto = new RegisterDTO();

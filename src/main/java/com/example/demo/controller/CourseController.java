@@ -19,7 +19,7 @@ import java.util.List;
 @Role("ADMIN")
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/course")
+@RequestMapping("/courses")
 public class CourseController {
 
     private final CourseService courseService;
